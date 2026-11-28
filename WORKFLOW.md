@@ -232,7 +232,8 @@ commands and paths.
   `tsconfig.json` is present and `tsc` resolves the project)
 - `npx next build --webpack` → verification build (the command recommended by
   CLAUDE.md, more reliable than `npm run build` at catching errors)
-- `npm run test:e2e` → Playwright (`playwright.config.ts`, `testDir: ./e2e`)
+- `npm run test:e2e` → Playwright (`playwright.config.ts`, `testDir: ./e2e`).
+  Browser tests: workers 1 (no tracked suite: one guided test's scripts in `e2e/scratch/`, in file order) · isolation the Firebase emulators, one throwaway user per script · whole run none on 2026-11-28 (0 tests)
 - There is no CI (`.github/workflows` is absent): the commands above must be run by
   hand before proposing a commit.
 
