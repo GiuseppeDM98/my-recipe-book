@@ -216,9 +216,9 @@ The rules above are the standard. This section is their local translation: the t
 obligations 4 and 5, plus this repo's branches and where things are recorded. It changes from repo
 to repo and is the only part to rewrite when the tooling or those conventions change.
 
-The repo already has all the guided-testing tooling configured (see the "Guided
-testing tooling" section in [CLAUDE.md](CLAUDE.md)); below are only the concrete
-commands and paths.
+The tooling itself (emulators, the tracked browser suite, the helpers) and its traps are
+described in [doc/guide/guided-testing.md](doc/guide/guided-testing.md); below are only
+the concrete commands and paths.
 
 **Verified commands** (`package.json`):
 - `node ~/.claude/processi-collaudo.mjs` → collaudo count, **the first gate**: zero collaudo
@@ -232,8 +232,14 @@ commands and paths.
   `tsconfig.json` is present and `tsc` resolves the project)
 - `npx next build --webpack` → verification build (the command recommended by
   CLAUDE.md, more reliable than `npm run build` at catching errors)
-- `npm run test:e2e` → Playwright (`playwright.config.ts`, `testDir: ./e2e`).
-  Browser tests: workers 1 (no tracked suite: one guided test's scripts in `e2e/scratch/`, in file order) · isolation the Firebase emulators, one throwaway user per script · whole run none on 2026-11-28 (0 tests)
+- `npm run test:e2e` → the tracked browser suite, whole run: `e2e/run.mjs` starts the
+  Firebase emulators on the demo project `demo-ricettario` and Playwright starts the app on
+  a **production build** (`next build --webpack` + `next start`, port 3100, output in
+  `.next-e2e`). The environment is fake: no `.env.local`, no production, no Anthropic call.
+  Launched last, when no file is left to change
+  Browser tests: workers 1 (the Firebase project id is inlined into the client bundle at build time: one build, one data universe) · isolation the Firebase emulators on a demo project, one throwaway user per spec file · whole run 68 s on 2026-12-06 (17 tests)
+- `npm run test:e2e -- --dev e2e/<area>.spec.ts` → area run on `next dev` while working
+  (any Playwright argument passes through: `--headed`, `-g "name"`)
 - There is no CI (`.github/workflows` is absent): the commands above must be run by
   hand before proposing a commit.
 
@@ -248,14 +254,15 @@ commands and paths.
   vars are set — no flag to pass, and no real service-account credentials required
   in that case
 
-**Test identities**: no reusable helper for synthetic users exists yet (by choice,
-see below; the tracked mirror scripts cover only the real account) — the
-guided test's throwaway script creates the user on the fly with the Firebase client
-SDK (`createUserWithEmailAndPassword` against the Auth emulator, since the
-`NEXT_PUBLIC_USE_FIREBASE_EMULATOR` flag already routes there) or via the Firebase
-Admin SDK (`getAuth().createUser(...)`, with `FIREBASE_AUTH_EMULATOR_HOST` set). From
-there you get the ID token and/or Playwright's `storageState` for a real, not
-simulated, authenticated session.
+**Test identities**: `e2e/support/backend.ts` is the one file that names the backend
+(§ 2). `createTestUser(label)` creates the Auth account and its `users/{uid}` profile on
+the emulators, `signIn(page, user)` goes through the real login form, `idTokenFor(user)`
+gives a real ID token for a route called below the UI, `readStatusAs(user, path)` reads a
+document through the security rules (the owner/intruder pair). A tracked spec and a
+guided test's throwaway script both take their users and seeds from there; a plain
+`.mjs` script that cannot import TypeScript uses the Admin SDK the same way
+(`getAuth().createUser(...)` with `FIREBASE_AUTH_EMULATOR_HOST` set). The tracked mirror
+scripts cover only the real account.
 
 **Mirroring the real account (realistic data)**: synthetic fixtures prove the logic
 does what it should, but they don't contain what only the real archive contains —
@@ -322,12 +329,15 @@ listed in CLAUDE.md directly (`recipes`, `meal_plans`, `pantry_items`,
 Alternatively, the Emulator UI on `localhost:4000` for a quick visual inspection
 while debugging (not for automated assertions, which remain the script's job).
 
-**Where scripts go**: `e2e/scratch/` — gitignored (`/e2e/scratch/*` in `.gitignore`), only
-`.gitkeep` survives. Each guided test writes its own script there and deletes it at
-the end, per the protocol. A helper that proves reusable across guided tests gets
-promoted to tracked `e2e/` — so far only `e2e/mirror-dump.mjs` and
-`e2e/mirror-load.mjs` (2026-09-17); everything else staying in scratch is the repo's
-intentional choice, not a gap.
+**Where scripts go**: one guided test's throwaway scripts in `e2e/scratch/` — gitignored
+(`/e2e/scratch/*` in `.gitignore`), only `.gitkeep` survives; each guided test deletes
+its own at the end, per the protocol. The suite ignores that folder: a scratch spec runs
+with `PLAYWRIGHT_BASE_URL` set to the session's dev server, or with `E2E_SCRATCH=1`
+through the runner. What outlives a session is tracked: the suite (`e2e/*.spec.ts`,
+`e2e/run.mjs`, `e2e/support/`), the mirror pair (`e2e/mirror-dump.mjs`,
+`e2e/mirror-load.mjs`, 2026-09-17) and the tour-window helper
+`scripts/collaudo-finestre.mjs` (2026-12-06) — named `collaudo-*` so that
+`processi-collaudo.mjs` counts a window left open.
 
 **Guided tour (obligation 5)**: the app has neither CI nor a preview environment (no
 `.github/workflows` folder), so the local dev server is the only way to show the live
@@ -336,14 +346,14 @@ UI.
   default port `:3000`, overridable with `-p`) while `npm run emulators` runs in
   another terminal — the same pair of commands as the automated guided test, so the
   dev server sees the same data seeded by the script.
-- **How to get there already authenticated**: there is no way to "hand over" a
-  ready-made session to a human browser (no storageState shareable outside
-  Playwright, no magic link). The seed script creates the test user with a known
-  email/password (via the Firebase client SDK `createUserWithEmailAndPassword`
-  against the Auth emulator, or Admin SDK `getAuth().createUser(...)`); the guided
-  tour therefore consists of giving the URL `http://localhost:3000/login` and those
-  exact credentials, so the user does a real login (two clicks) and lands on the
-  seeded data.
+- **How the user gets there already authenticated**: the assistant opens the windows
+  with `node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture>
+  --url=/<page> [--url=…] [--width=390] [--minutes=N]` (from Git Bash prefix
+  `MSYS_NO_PATHCONV=1`): visible Chromium, signed in through the real login form as the
+  user the seed created, on the exact page, at 1600x1000 or at a phone width. The user
+  only looks; URL and credentials are never dictated. The windows end by themselves when
+  the user closes them or at the time limit; `--chiudi` closes what is left, and the
+  collaudo count must be back to zero before the gates.
 - **Roles**: the app has no per-role views (no `role`/`isAdmin` field in the data
   model) — every authenticated user sees the same UI, isolated by `userId`. So there
   is no "view the user can't open with their own account" to reach with a different
@@ -370,8 +380,9 @@ history (`Merge branch '...' into develop`, then `Merge pull request ...` into
   comment at the right spot in the code if it is the why of a line). The last field
   is not decorative: every entry must **already have been written** to its
   destination before closing.
-- A guided test's outcome: the "Guided testing tooling" section of CLAUDE.md, list
-  "Guided tests run with this tooling" — one line for each closed guided test.
+- A guided test's outcome: one line in the "Guided tests closed" list of CLAUDE.md
+  ("Guided testing tooling"); the full record, with its signals and the harness traps it
+  found, in [doc/guide/guided-testing.md](doc/guide/guided-testing.md).
 - Project state: CLAUDE.md "Recent Changes" keeps only the latest session's entry;
   older ones live in `git log`.
 - Repo-wide gotchas: AGENTS.md. A domain lesson goes in `doc/guide/<topic>.md`, and

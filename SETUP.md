@@ -28,7 +28,7 @@ Before you begin, ensure you have:
 - [ ] **Vercel account** (free tier sufficient) - For hosting the application
 - [ ] **Firebase account** (free tier sufficient) - For authentication and database
 - [ ] **Anthropic account with API key** - For AI recipe extraction features
-- [ ] **Node.js 18+** installed locally - For testing before deployment
+- [ ] **Node.js 22+** installed locally - For testing before deployment
 - [ ] **Firebase CLI** installed globally:
   ```bash
   npm install -g firebase-tools

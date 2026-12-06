@@ -5,7 +5,7 @@
 Designed for home cooks who want to digitize their recipe collections without compromising on simplicity and speed.
 
 ![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
-![Next.js](https://img.shields.io/badge/Next.js-16.4.2-black)
+![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-10.7-orange)
 
@@ -148,7 +148,7 @@ Three ways to get recipes in — all powered by Claude AI:
 - **Transparency**: Recipes and categories suggested by AI are clearly marked with badges
 
 **Technical Details**:
-- Powered by Claude Sonnet 5 (1M token context window)
+- Powered by Claude Sonnet 5.5 (1M token context window)
 - Native PDF support with base64 encoding
 - Endpoints: `/api/extract-recipes` (PDF), `/api/format-recipe` (text), `/api/chat-recipe` (chat), `/api/estimate-calories` (nutrition), `/api/reorganize-recipe` (sections)
 - The chat can optionally search the web and read attached photos (both opt-in per message); PDF and free-text extraction stay strictly faithful to the source you provide
@@ -240,7 +240,7 @@ Get up and running in less than 5 minutes.
 
 ### Prerequisites
 
-- **Node.js 18+** and npm
+- **Node.js 22+** and npm
 - **Firebase account** (free tier works perfectly)
 - **Anthropic API key** (for AI features—free trial available)
 
@@ -274,7 +274,7 @@ Complete setup guide for local development.
 
 ### System Requirements
 
-- **Node.js**: 18.0.0 or higher
+- **Node.js**: 22.0.0 or higher
 - **npm**: 9.0.0 or higher (or yarn 1.22.0+)
 - **Modern Browser**: Chrome 90+, Firefox 88+, Safari 14+, or Edge 90+
 - **Git**: For cloning the repository
@@ -477,7 +477,7 @@ The application will start at [http://localhost:3000](http://localhost:3000)
 
 ### Frontend
 
-- **[Next.js 16.4.2](https://nextjs.org/)** - React framework with App Router
+- **[Next.js 16.4.6](https://nextjs.org/)** - React framework with App Router
   - Server and client components
   - File-based routing
   - API routes for backend functionality
@@ -536,7 +536,7 @@ The application will start at [http://localhost:3000](http://localhost:3000)
   - Automatic scaling
 
 - **[Anthropic Claude API](https://www.anthropic.com/api)** - AI-powered features
-  - Claude Sonnet 5 model
+  - Claude Sonnet 5.5 model
   - 1M token context window
   - Native PDF support
   - Vision capabilities for document analysis
@@ -889,7 +889,7 @@ POST /api/extract-recipes
     ↓
 Server reads file, converts to base64
     ↓
-Claude API call (Sonnet 5)
+Claude API call (Sonnet 5.5)
     ↓
 Markdown response
     ↓
@@ -938,7 +938,7 @@ Guide for developers working on the codebase.
 | **Start** | `npm run start` | Start production server (requires build first) |
 | **Test** | `npm run test` | Run Jest test suite |
 | **Emulators** | `npm run emulators` | Start the Firebase Auth/Firestore/Storage emulators |
-| **E2E** | `npm run test:e2e` | Run the Playwright specs in `e2e/` |
+| **E2E** | `npm run test:e2e` | Run the browser suite in `e2e/` against the Firebase emulators (no production data, no AI call) |
 
 There is no lint script: Next 16 removed `next lint` and the repo has no ESLint configuration, so `npx tsc --noEmit` and the build are the static checks.
 
@@ -1570,7 +1570,7 @@ Body:
 - `500`: Internal server error
 
 **Implementation Details**:
-- **Model**: Claude Sonnet 5
+- **Model**: Claude Sonnet 5.5
 - **Context Window**: 1,000,000 tokens
 - **Max Output**: 16,000 tokens
 - **Vision**: Native PDF support (base64 encoding)
