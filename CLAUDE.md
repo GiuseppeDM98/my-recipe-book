@@ -179,10 +179,10 @@ Full rules in [doc/guide/pantry-matching.md](doc/guide/pantry-matching.md). The 
 
 ### 2026-12-06 — Claude Sonnet 5.5, dependency upgrades, tracked browser suite
 - **AI model**: `AI_MODEL` is `claude-sonnet-5-5` on all six routes; `suggest-category` moved from `thinking: disabled` (a 400 on 5.5) to `adaptive` + effort `low`; every route answers a model refusal (`stop_reason: 'refusal'` on HTTP 200) with a 422 and `AI_REFUSAL_ERROR` (AGENTS.md §7 and Quick Reference)
-- **Dependencies**: audit from 40 to 21 entries; `next` 16.4.6, `zod` 4.6.7, `jest` 30.5.2, `uuid` 11.1.1, `firebase-admin` 14.5.1 with the Node floor raised to 22 (`Dockerfile`). Record and decisions in [doc/guide/dipendenze.md](doc/guide/dipendenze.md)
+- **Dependencies** (the Vercel project is on Node 22.x, checked by the owner on 2026-12-06): audit from 40 to 21 entries; `next` 16.4.6, `zod` 4.6.7, `jest` 30.5.2, `uuid` 11.1.1, `firebase-admin` 14.5.1 with the Node floor raised to 22 (`Dockerfile`). Record and decisions in [doc/guide/dipendenze.md](doc/guide/dipendenze.md)
 - **Verified live**: the six routes answer on Sonnet 5.5 (record in the guided-testing guide); a real refusal was not provoked — the 422 branch has unit tests only
 - **Browser suite and standard alignment**: first tracked Playwright suite (`npm run test:e2e`, over sign-in and recipes, plan and shopping list, pantry and cooking, AI route guards) with its runner, the shared backend helper and the tour-window helper `scripts/collaudo-finestre.mjs`; guided-testing material moved from this file to [doc/guide/guided-testing.md](doc/guide/guided-testing.md)
-- **Open / next**: `WORKFLOW.md` § 3 is over its 12,000-character ceiling and needs a slimming session (the Vercel project is on Node 22.x, checked by the owner on 2026-12-06); `firebase` stays on 10.14.1 waiting for a Firestore SDK off grpc-js 1.9; React 18 goes away with Next 17
+- **Open / next**: `firebase` stays on 10.14.1 waiting for a Firestore SDK off grpc-js 1.9; React 18 goes away with Next 17
 
 Older entries live in `git log` (each feature ships as one squashed PR, e.g. "feat: integrate pantry with shopping list and cooking"), not here.
 
