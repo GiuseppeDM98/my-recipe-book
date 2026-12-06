@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { requireAuthenticatedUser } from '@/lib/api/require-user';
 import { AI_MODEL } from '@/lib/utils/constants';
+import { AI_REFUSAL_ERROR, isRefusal } from '@/lib/utils/claude-blocks';
 import { sanitizeSectionProposal, SectionProposal } from '@/lib/utils/section-assignments';
 
 /**
@@ -228,6 +229,11 @@ export async function POST(request: NextRequest) {
 
     // Per-route token accounting (Vercel logs): the baseline for any prompt or effort change.
     console.info('[ai-usage] reorganize-recipe', message.usage);
+
+    // A refusal arrives on HTTP 200 with no usable text: answer it explicitly.
+    if (isRefusal(message.stop_reason)) {
+      return NextResponse.json({ error: AI_REFUSAL_ERROR }, { status: 422 });
+    }
 
     const responseText = message.content
       .filter((block) => block.type === 'text')

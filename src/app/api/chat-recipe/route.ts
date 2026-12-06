@@ -3,7 +3,12 @@ import Anthropic from '@anthropic-ai/sdk';
 import { requireAuthenticatedUser } from '@/lib/api/require-user';
 import { resolveFamilyContextInput } from '@/lib/api/family-context';
 import { createMessageWithToolLoop } from '@/lib/api/claude-tool-loop';
-import { extractTextFromBlocks, extractWebSearchSources } from '@/lib/utils/claude-blocks';
+import {
+  AI_REFUSAL_ERROR,
+  extractTextFromBlocks,
+  extractWebSearchSources,
+  isRefusal,
+} from '@/lib/utils/claude-blocks';
 import {
   ACCEPTED_IMAGE_TYPES,
   MAX_IMAGES_PER_MESSAGE,
@@ -353,11 +358,11 @@ export async function POST(request: NextRequest) {
       (isWebSearchEnabled ? WEB_SEARCH_GUIDANCE : '') +
       (imageBlocks.length > 0 ? VISION_GUIDANCE : '');
 
-    const { blocks, truncated } = await createMessageWithToolLoop(anthropic, {
-      // Adaptive thinking is left on (Sonnet 5 default) here: recipe generation
+    const { blocks, truncated, stopReason } = await createMessageWithToolLoop(anthropic, {
+      // Adaptive thinking is left on (the model's default) here: recipe generation
       // benefits from reasoning, unlike the deterministic extraction endpoints.
       model: AI_MODEL,
-      // Headroom for the Sonnet 5 tokenizer (~30% more tokens for equivalent text).
+      // Headroom for the Sonnet 5 / 5.5 tokenizer (~30% more tokens for equivalent text).
       // A search turn also carries the fetched excerpts, hence the larger ceiling.
       max_tokens: isWebSearchEnabled ? 8000 : 6000,
       // Automatic prompt caching: the system prompt and the growing history are resent on
@@ -375,6 +380,11 @@ export async function POST(request: NextRequest) {
         { role: 'user', content: userContent },
       ],
     });
+
+    // A refusal arrives on HTTP 200 with no usable text: answer it explicitly.
+    if (isRefusal(stopReason)) {
+      return NextResponse.json({ error: AI_REFUSAL_ERROR }, { status: 422 });
+    }
 
     const fullText = extractTextFromBlocks(blocks);
     const { sources, errorCodes } = extractWebSearchSources(blocks);

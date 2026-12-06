@@ -6,7 +6,7 @@ export const APP_NAME = 'Il Mio Ricettario';
 //
 // WARNING: if you bump this, also update the tech-stack references in
 // README.md, CLAUDE.md, and AGENTS.md (§7 "Model"), and re-check each route's
-// `thinking` config against the new model: suggest-category sends
-// `{ type: 'disabled' }`, which Sonnet 5 accepts but Sonnet 5.5 and Opus 5.5
-// reject with a 400 (see the comment there).
-export const AI_MODEL = 'claude-sonnet-5';
+// `thinking` config against the new model: every route sends
+// `{ type: 'adaptive' }` or omits it, because Sonnet 5.5 rejects
+// `{ type: 'disabled' }` with a 400.
+export const AI_MODEL = 'claude-sonnet-5-5';

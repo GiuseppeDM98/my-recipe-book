@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { requireAuthenticatedUser } from '@/lib/api/require-user';
 import { AI_MODEL } from '@/lib/utils/constants';
+import { AI_REFUSAL_ERROR, isRefusal } from '@/lib/utils/claude-blocks';
 
 /**
  * AI-Powered Category and Season Suggestion API
@@ -144,13 +145,14 @@ export async function POST(request: NextRequest) {
 
     const message = await anthropic.messages.create({
       model: AI_MODEL,
-      max_tokens: 700,
-      // Deterministic JSON classification: disable adaptive thinking (Sonnet 5 default on).
-      // Accepted by claude-sonnet-5, but Sonnet 5.5 and Opus 5.5 reject `disabled` with a 400:
-      // on a bump of AI_MODEL switch to `{ type: 'adaptive' }` + `output_config.effort: 'low'`
-      // (or, on Sonnet 5.5, `{ type: 'between_tools' }` to keep thinking off).
-      thinking: { type: 'disabled' },
+      // 700 -> 1200: thinking tokens count within max_tokens, and a truncated JSON would
+      // fail the parse below. Output tokens are paid only when produced.
+      max_tokens: 1200,
+      // A simple classification: adaptive thinking at low effort, where the model skips
+      // thinking on most simple requests. `disabled` is a 400 on Sonnet 5.5.
+      thinking: { type: 'adaptive' },
       output_config: {
+        effort: 'low',
         format: { type: 'json_schema', schema: CATEGORY_SUGGESTION_SCHEMA },
       },
       messages: [
@@ -163,6 +165,11 @@ export async function POST(request: NextRequest) {
 
     // Per-route token accounting (Vercel logs): the baseline for any prompt or effort change.
     console.info('[ai-usage] suggest-category', message.usage);
+
+    // A refusal arrives on HTTP 200 with no usable text: answer it explicitly.
+    if (isRefusal(message.stop_reason)) {
+      return NextResponse.json({ error: AI_REFUSAL_ERROR }, { status: 422 });
+    }
 
     const responseText = message.content
       .filter((block) => block.type === 'text')
