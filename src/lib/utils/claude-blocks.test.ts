@@ -1,4 +1,4 @@
-import { extractTextFromBlocks, extractWebSearchSources } from '@/lib/utils/claude-blocks';
+import { extractTextFromBlocks, extractWebSearchSources, isRefusal } from '@/lib/utils/claude-blocks';
 
 function textBlock(text: string) {
   return { type: 'text', text };
@@ -187,5 +187,18 @@ describe('extractWebSearchSources', () => {
 
     // Assert
     expect(sources).toEqual([]);
+  });
+});
+
+describe('isRefusal', () => {
+  it('should report a refusal stop reason', () => {
+    expect(isRefusal('refusal')).toBe(true);
+  });
+
+  it('should not report a completed, truncated or missing stop reason', () => {
+    expect(isRefusal('end_turn')).toBe(false);
+    expect(isRefusal('max_tokens')).toBe(false);
+    expect(isRefusal(null)).toBe(false);
+    expect(isRefusal(undefined)).toBe(false);
   });
 });

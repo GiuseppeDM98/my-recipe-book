@@ -129,6 +129,7 @@
 - Improved loading moments across the app with more polished, contextual waiting states on key pages such as Recipes, Meal Planner, Shopping List, Statistics, and the AI Assistant
 - Improved empty states across key pages so first-time and no-result screens now feel more intentional and easier to understand
 - Improved AI Assistant feedback panels for warnings, errors, and ready-to-save results with a more consistent visual style
+- Improved AI features to show a clear message when the assistant cannot process a request, instead of an empty result
 - Improved the AI chat experience with a more refined welcome state, clearer message bubbles, and a smoother typing indicator
 - Improved in-app toast notifications with a more cohesive visual style that matches the app's warm editorial theme
 
@@ -222,12 +223,15 @@
 ## ⚠️ Breaking Changes
 
 - Removed subcategory support entirely, including the management page under Categories — recipes are now organized by one or more categories only. Any previously saved subcategory assignments no longer apply
+- Self-hosted installations now need Node.js 22 or later; the provided Docker image already uses it
 
 ## 🔒 Security
 
 - Applied further dependency security patches via npm audit (Next.js, and other transitive packages), resolving several high and critical severity advisories
+- Updated the server-side Firebase library, the id generator and the remaining patched packages, closing every critical security advisory reported for the app's dependencies
 - Test account credentials are no longer shown on the login page by default — they must be explicitly enabled for development environments
 - Updated the app to a patched Next.js release to address current framework security advisories
+- Updated Next.js to 16.4.6, which fixes critical remote code execution advisories in image optimization (GHSA-2464-fhr4-w9xw) and in cached functions (GHSA-673q-mjm6-r5xr), plus a denial of service in Server Actions (GHSA-p3m5-59mp-jv5r)
 - Added server-side authentication checks to all AI-powered endpoints to block unauthenticated access
 - Tightened Firebase Storage access rules so authenticated users are limited to their own recipe file paths
 - Tightened database access rules so your profile data (family profile, extra shopping items, department preferences) can be read only by you
@@ -248,4 +252,4 @@
 - Added the composite indexes and rules needed for planner history, cooking history, and ordered dashboard queries
 - Updated dependency manifests and lockfiles to keep the verified Next.js version aligned across the project
 - Migrated all data hooks and pages to React Query for consistent caching and deduplication of Firestore reads
-- Upgraded the AI model to Claude Sonnet 5 across all recipe endpoints (PDF extraction, free-text formatting, category suggestion, and chat), centralized the model string in a single shared constant, and updated the Anthropic SDK to support per-request reasoning-effort control
+- Upgraded the AI model to Claude Sonnet 5.5 across all recipe endpoints (PDF extraction, free-text formatting, category suggestion, and chat), centralized the model string in a single shared constant, and updated the Anthropic SDK to support per-request reasoning-effort control

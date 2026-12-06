@@ -105,3 +105,21 @@ export function extractWebSearchSources(blocks: unknown[]): WebSearchExtraction 
 
   return { sources: sources.slice(0, MAX_SOURCES), errorCodes };
 }
+
+/** Shown to the user when the model declines a request (see isRefusal). */
+export const AI_REFUSAL_ERROR =
+  "L'assistente AI non ha potuto elaborare questa richiesta. Prova a riformularla.";
+
+/**
+ * Tells whether a response was declined by the model's safety classifiers.
+ *
+ * A refusal is NOT an error at the HTTP level: the API answers 200 with
+ * `stop_reason: 'refusal'` and little or no text. A route that reads the text without
+ * this check returns an empty recipe, or throws a misleading JSON parse error on the
+ * structured-output routes. Every route checks this before reading `content`.
+ *
+ * @param stopReason - `stop_reason` of the final response
+ */
+export function isRefusal(stopReason: string | null | undefined): boolean {
+  return stopReason === 'refusal';
+}

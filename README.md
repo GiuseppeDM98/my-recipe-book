@@ -5,7 +5,7 @@
 Designed for home cooks who want to digitize their recipe collections without compromising on simplicity and speed.
 
 ![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
-![Next.js](https://img.shields.io/badge/Next.js-16.2.10-black)
+![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-10.7-orange)
 
@@ -148,7 +148,7 @@ Three ways to get recipes in — all powered by Claude AI:
 - **Transparency**: Recipes and categories suggested by AI are clearly marked with badges
 
 **Technical Details**:
-- Powered by Claude Sonnet 5 (1M token context window)
+- Powered by Claude Sonnet 5.5 (1M token context window)
 - Native PDF support with base64 encoding
 - Endpoints: `/api/extract-recipes` (PDF), `/api/format-recipe` (text), `/api/chat-recipe` (chat), `/api/estimate-calories` (nutrition), `/api/reorganize-recipe` (sections)
 - The chat can optionally search the web and read attached photos (both opt-in per message); PDF and free-text extraction stay strictly faithful to the source you provide
@@ -240,7 +240,7 @@ Get up and running in less than 5 minutes.
 
 ### Prerequisites
 
-- **Node.js 18+** and npm
+- **Node.js 22+** and npm
 - **Firebase account** (free tier works perfectly)
 - **Anthropic API key** (for AI features—free trial available)
 
@@ -248,8 +248,8 @@ Get up and running in less than 5 minutes.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/GiuseppeDM98/il-mio-ricettario.git
-cd il-mio-ricettario
+git clone https://github.com/GiuseppeDM98/my-recipe-book.git
+cd my-recipe-book
 
 # 2. Install dependencies
 npm install
@@ -274,7 +274,7 @@ Complete setup guide for local development.
 
 ### System Requirements
 
-- **Node.js**: 18.0.0 or higher
+- **Node.js**: 22.0.0 or higher
 - **npm**: 9.0.0 or higher (or yarn 1.22.0+)
 - **Modern Browser**: Chrome 90+, Firefox 88+, Safari 14+, or Edge 90+
 - **Git**: For cloning the repository
@@ -477,7 +477,7 @@ The application will start at [http://localhost:3000](http://localhost:3000)
 
 ### Frontend
 
-- **[Next.js 16.2.10](https://nextjs.org/)** - React framework with App Router
+- **[Next.js 16.4.6](https://nextjs.org/)** - React framework with App Router
   - Server and client components
   - File-based routing
   - API routes for backend functionality
@@ -536,7 +536,7 @@ The application will start at [http://localhost:3000](http://localhost:3000)
   - Automatic scaling
 
 - **[Anthropic Claude API](https://www.anthropic.com/api)** - AI-powered features
-  - Claude Sonnet 5 model
+  - Claude Sonnet 5.5 model
   - 1M token context window
   - Native PDF support
   - Vision capabilities for document analysis
@@ -578,11 +578,6 @@ The application will start at [http://localhost:3000](http://localhost:3000)
   - User-centric testing approach
   - Best practices encouraged
   - Accessible queries
-
-- **[ESLint 8.x](https://eslint.org/)** - Code linting
-  - Next.js recommended rules
-  - Catches common errors
-  - Enforces code style
 
 ### Security
 
@@ -894,7 +889,7 @@ POST /api/extract-recipes
     ↓
 Server reads file, converts to base64
     ↓
-Claude API call (Sonnet 5)
+Claude API call (Sonnet 5.5)
     ↓
 Markdown response
     ↓
@@ -941,9 +936,11 @@ Guide for developers working on the codebase.
 | **Development** | `npm run dev` | Start Next.js development server on port 3000 with hot reload |
 | **Build** | `npm run build` | Create production build (standalone mode) |
 | **Start** | `npm run start` | Start production server (requires build first) |
-| **Export** | `npm run export` | Build and export static site for Firebase Hosting |
 | **Test** | `npm run test` | Run Jest test suite |
-| **Lint** | `npm run lint` | Run ESLint checks |
+| **Emulators** | `npm run emulators` | Start the Firebase Auth/Firestore/Storage emulators |
+| **E2E** | `npm run test:e2e` | Run the browser suite in `e2e/` against the Firebase emulators (no production data, no AI call) |
+
+There is no lint script: Next 16 removed `next lint` and the repo has no ESLint configuration, so `npx tsc --noEmit` and the build are the static checks.
 
 ### Coding Conventions
 
@@ -1235,7 +1232,7 @@ Deploy Il Mio Ricettario to production. For detailed deployment instructions, se
 2. Build: `npm run build`
 3. Deploy: `firebase deploy --only hosting`
 
-**Full guide**: [SETUP.md - Firebase Hosting](SETUP.md#firebase-hosting)
+**Full guide**: [SETUP.md - Firebase Hosting](SETUP.md#alternative-firebase-hosting)
 
 ---
 
@@ -1292,12 +1289,12 @@ docker build \
   --build-arg NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id \
   --build-arg NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id \
   --build-arg NEXT_PUBLIC_REGISTRATIONS_ENABLED=true \
-  -t il-mio-ricettario .
+  -t my-recipe-book .
 
 docker run --rm -p 3000:3000 \
   -e ANTHROPIC_API_KEY=your_anthropic_api_key_here \
   -e FIREBASE_ADMIN_CREDENTIALS_BASE64=your_base64_service_account_json \
-  il-mio-ricettario
+  my-recipe-book
 ```
 
 **Common Docker Compose commands**:
@@ -1573,7 +1570,7 @@ Body:
 - `500`: Internal server error
 
 **Implementation Details**:
-- **Model**: Claude Sonnet 5
+- **Model**: Claude Sonnet 5.5
 - **Context Window**: 1,000,000 tokens
 - **Max Output**: 16,000 tokens
 - **Vision**: Native PDF support (base64 encoding)
@@ -1749,7 +1746,7 @@ We welcome contributions from the community! Here's how to get started.
 
 1. **Fork the Repository**
    - Click "Fork" on GitHub
-   - Clone your fork: `git clone https://github.com/YOUR_USERNAME/il-mio-ricettario.git`
+   - Clone your fork: `git clone https://github.com/YOUR_USERNAME/my-recipe-book.git`
 
 2. **Create a Feature Branch**
    ```bash
@@ -1789,7 +1786,6 @@ We welcome contributions from the community! Here's how to get started.
 Before submitting, ensure:
 
 - [ ] **TypeScript**: Strict mode passes without errors (`npx tsc --noEmit`)
-- [ ] **Linting**: ESLint passes (`npm run lint`)
 - [ ] **Tests**: All tests pass (`npm test`)
 - [ ] **Build**: Production build succeeds (`npm run build`)
 - [ ] **Firestore Rules**: Updated if new collections added
@@ -1849,8 +1845,8 @@ Looking for where to start? Try these:
 ### Questions?
 
 - **Documentation**: Check [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md), [COMMENTS.md](COMMENTS.md)
-- **Bug Reports**: Open an issue on [GitHub Issues](https://github.com/GiuseppeDM98/il-mio-ricettario/issues)
-- **Discussions**: Use [GitHub Discussions](https://github.com/GiuseppeDM98/il-mio-ricettario/discussions) for questions
+- **Bug Reports**: Open an issue on [GitHub Issues](https://github.com/GiuseppeDM98/my-recipe-book/issues)
+- **Discussions**: Use [GitHub Discussions](https://github.com/GiuseppeDM98/my-recipe-book/discussions) for questions
 
 ---
 
@@ -2119,7 +2115,7 @@ See `package.json` for the complete list of dependencies and their licenses.
 
 **Bug Reports**:
 
-Found a bug? Open an issue on [GitHub Issues](https://github.com/GiuseppeDM98/il-mio-ricettario/issues) with:
+Found a bug? Open an issue on [GitHub Issues](https://github.com/GiuseppeDM98/my-recipe-book/issues) with:
 - Clear description of the problem
 - Steps to reproduce
 - Expected behavior vs actual behavior
@@ -2128,7 +2124,7 @@ Found a bug? Open an issue on [GitHub Issues](https://github.com/GiuseppeDM98/il
 
 **Feature Requests**:
 
-Have an idea? Open a feature request on [GitHub Issues](https://github.com/GiuseppeDM98/il-mio-ricettario/issues) with the "enhancement" label:
+Have an idea? Open a feature request on [GitHub Issues](https://github.com/GiuseppeDM98/my-recipe-book/issues) with the "enhancement" label:
 - Describe the use case
 - Explain the problem it solves
 - Propose a solution (optional)
@@ -2136,7 +2132,7 @@ Have an idea? Open a feature request on [GitHub Issues](https://github.com/Giuse
 
 **Discussions**:
 
-For questions, ideas, or general discussion, use [GitHub Discussions](https://github.com/GiuseppeDM98/il-mio-ricettario/discussions).
+For questions, ideas, or general discussion, use [GitHub Discussions](https://github.com/GiuseppeDM98/my-recipe-book/discussions).
 
 ### Author & Maintainer
 
@@ -2155,4 +2151,4 @@ For questions, ideas, or general discussion, use [GitHub Discussions](https://gi
 
 Made with TypeScript and passion for good food.
 
-[⬆ Back to Top](#il-mio-ricettario)
+[⬆ Back to Top](#my-recipe-book)
