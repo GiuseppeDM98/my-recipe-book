@@ -159,10 +159,6 @@ production.
   is production itself: the six routes called WITHOUT a token must answer 401 JSON, not an
   empty 500 (curl `-X POST -d '{}'`, harmless). The runtime logs (Vercel → Logs) give the
   real error (2026-12-10).
-- `processi-collaudo.mjs` did not count an emulator started with
-  `npx firebase emulators:start --only auth`: after closing, check the ports too
-  (`Get-NetTCPConnection -LocalPort 9099,8080,4400 -State Listen`) and close the leftover by
-  its PID with `taskkill /T /F` (2026-12-10).
 
 ## Closed guided tests (full records)
 
