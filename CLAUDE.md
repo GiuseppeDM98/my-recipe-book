@@ -1,6 +1,6 @@
 # Il Mio Ricettario - AI Developer Reference
 
-> **Status**: Phase 1 MVP - Production Ready | **Updated**: 2026-12-06
+> **Status**: Phase 1 MVP - Production Ready | **Updated**: 2026-12-10
 
 > Read [WORKFLOW.md](WORKFLOW.md) before starting: session rules (branch,
 > commit, language) and the guided testing protocol.
@@ -177,12 +177,11 @@ Full rules in [doc/guide/pantry-matching.md](doc/guide/pantry-matching.md). The 
 
 ## Recent Changes (Latest)
 
-### 2026-12-06 — Claude Sonnet 5.5, dependency upgrades, tracked browser suite
-- **AI model**: `AI_MODEL` is `claude-sonnet-5-5` on all six routes; `suggest-category` moved from `thinking: disabled` (a 400 on 5.5) to `adaptive` + effort `low`; every route answers a model refusal (`stop_reason: 'refusal'` on HTTP 200) with a 422 and `AI_REFUSAL_ERROR` (AGENTS.md §7 and Quick Reference)
-- **Dependencies** (the Vercel project is on Node 22.x, checked by the owner on 2026-12-06): audit from 40 to 21 entries; `next` 16.4.6, `zod` 4.6.7, `jest` 30.5.2, `uuid` 11.1.1, `firebase-admin` 14.5.1 with the Node floor raised to 22 (`Dockerfile`). Record and decisions in [doc/guide/dipendenze.md](doc/guide/dipendenze.md)
-- **Verified live**: the six routes answer on Sonnet 5.5 (record in the guided-testing guide); a real refusal was not provoked — the 422 branch has unit tests only
-- **Browser suite and standard alignment**: first tracked Playwright suite (`npm run test:e2e`, over sign-in and recipes, plan and shopping list, pantry and cooking, AI route guards) with its runner, the shared backend helper and the tour-window helper `scripts/collaudo-finestre.mjs`; guided-testing material moved from this file to [doc/guide/guided-testing.md](doc/guide/guided-testing.md)
-- **Open / next**: `firebase` stays on 10.14.1 waiting for a Firestore SDK off grpc-js 1.9; React 18 goes away with Next 17
+### 2026-12-10 — AI routes down in production (firebase-admin 14 on Vercel), fixed
+- **Cause**: since the 2026-12-06 upgrade every AI route answered 500 with an empty body on Vercel, at module load: firebase-admin 14 → `jwks-rsa` 4 → `require()` of `jose` 6 (ESM-only), and Vercel's runtime has no require(esm) on 22.x nor 24.x. Locally (Node 24) everything passed, the live check of 2026-12-06 included, because it ran on `next dev`
+- **Fix**: override `jwks-rsa > jose` 4.15.9 (one lockfile entry, audit unchanged); guard test `src/lib/firebase/admin-runtime.test.ts`; record and exit condition in [doc/guide/dipendenze.md](doc/guide/dipendenze.md). The Vercel project stays on Node 22.x
+- **Client**: the AI calls that show an error (PDF, free text, chat) read it through `readApiErrorMessage()` (`lib/utils/api-error.ts`): an empty or non-JSON body becomes an Italian message with the status instead of a JSON parse error
+- **Open / next**: production check after the deploy (the six routes without a token must answer 401 JSON); `firebase` stays on 10.14.1 waiting for a Firestore SDK off grpc-js 1.9; React 18 goes away with Next 17
 
 Older entries live in `git log` (each feature ships as one squashed PR, e.g. "feat: integrate pantry with shopping list and cooking"), not here.
 
