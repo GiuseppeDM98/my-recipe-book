@@ -129,7 +129,7 @@
 - Improved loading moments across the app with more polished, contextual waiting states on key pages such as Recipes, Meal Planner, Shopping List, Statistics, and the AI Assistant
 - Improved empty states across key pages so first-time and no-result screens now feel more intentional and easier to understand
 - Improved AI Assistant feedback panels for warnings, errors, and ready-to-save results with a more consistent visual style
-- Improved AI features to show a clear message when the assistant cannot process a request, instead of an empty result
+- Improved AI features to show a clear message when the assistant cannot process a request, instead of an empty result, and a readable error with the status code when the server does not answer properly, instead of a technical parsing error
 - Improved the AI chat experience with a more refined welcome state, clearer message bubbles, and a smoother typing indicator
 - Improved in-app toast notifications with a more cohesive visual style that matches the app's warm editorial theme
 

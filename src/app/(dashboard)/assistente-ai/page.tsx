@@ -26,6 +26,7 @@ import { Category, Season } from '@/types';
 import { useFamilyProfile } from '@/lib/hooks/useFamilyProfile';
 import { FamilyContextToggle } from '@/components/family/family-context-toggle';
 import { validateFamilyContextUsage } from '@/lib/utils/family-context';
+import { readApiErrorMessage } from '@/lib/utils/api-error';
 import Link from 'next/link';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { EditorialLoader } from '@/components/ui/editorial-loader';
@@ -257,8 +258,7 @@ export default function RecipeExtractorPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Errore durante l\'estrazione');
+        throw new Error(await readApiErrorMessage(response));
       }
 
       const data = await response.json();
@@ -323,8 +323,7 @@ export default function RecipeExtractorPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Errore durante la formattazione');
+        throw new Error(await readApiErrorMessage(response));
       }
 
       const data = await response.json();

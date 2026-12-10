@@ -153,6 +153,16 @@ production.
 - A live check of the AI routes needs credit on the key in THIS repo's `.env.local`: a
   "credit balance is too low" 400 from Anthropic passes through the route as a 500 and
   says nothing about the model (2026-12-06).
+- A live check on `next dev` or on a local build does not prove production: local Node has
+  require(esm), Vercel's runtime does not. The 2026-12-06 check was green while every AI route
+  in production answered 500 with an empty body. After a server dependency change, the proof
+  is production itself: the six routes called WITHOUT a token must answer 401 JSON, not an
+  empty 500 (curl `-X POST -d '{}'`, harmless). The runtime logs (Vercel → Logs) give the
+  real error (2026-12-10).
+- `processi-collaudo.mjs` did not count an emulator started with
+  `npx firebase emulators:start --only auth`: after closing, check the ports too
+  (`Get-NetTCPConnection -LocalPort 9099,8080,4400 -State Listen`) and close the leftover by
+  its PID with `taskkill /T /F` (2026-12-10).
 
 ## Closed guided tests (full records)
 
