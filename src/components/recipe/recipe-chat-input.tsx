@@ -7,6 +7,7 @@ import { MessageSquare, Send, Sparkles, ChefHat, Globe, Paperclip, X, ExternalLi
 import { FamilyProfile, Ingredient, Season } from '@/types';
 import { getFirebaseAuthHeader } from '@/lib/firebase/client-auth';
 import { validateFamilyContextUsage } from '@/lib/utils/family-context';
+import { readApiErrorMessage } from '@/lib/utils/api-error';
 import { StatusBanner } from '@/components/ui/status-banner';
 import {
   resizeImagesForUpload,
@@ -285,8 +286,7 @@ export function RecipeChatInput({
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Errore nella risposta dell\'AI');
+        throw new Error(await readApiErrorMessage(response));
       }
 
       const data = await response.json();

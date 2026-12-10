@@ -254,8 +254,9 @@ the concrete commands and paths.
   vars are set — no flag to pass, and no real service-account credentials required
   in that case
 
-**Test identities**: `e2e/support/backend.ts` is the one file that names the backend
-(§ 2). `createTestUser(label)` creates the Auth account and its `users/{uid}` profile on
+**Test identities**: `e2e/support/backend.ts` is the one door to the backend (§ 2); its
+literals (demo project, emulator hosts) live in `e2e/support/demo-project.mjs`, which
+`e2e/run.mjs` reads too. `createTestUser(label)` creates the Auth account and its `users/{uid}` profile on
 the emulators, `signIn(page, user)` goes through the real login form, `idTokenFor(user)`
 gives a real ID token for a route called below the UI, `readStatusAs(user, path)` reads a
 document through the security rules (the owner/intruder pair). A tracked spec and a
@@ -264,63 +265,18 @@ guided test's throwaway script both take their users and seeds from there; a pla
 (`getAuth().createUser(...)` with `FIREBASE_AUTH_EMULATOR_HOST` set). The tracked mirror
 scripts cover only the real account.
 
-**Mirroring the real account (realistic data)**: synthetic fixtures prove the logic
-does what it should, but they don't contain what only the real archive contains —
-volume, legacy recipes with only `categoryId`, inert `subcategories` documents,
-hand-written text, old weekly plans. When the guided test touches pre-existing data
-(reads, read-time corrections, sorting, aggregations, UI over long archives), start
-from a **copy of the user's personal account inside the emulators**, never from
-production.
-- **Which account**: the identity is never written in the repo, which is public. It
-  lives in `.env.local` (gitignored) as `MIRROR_SOURCE_EMAIL`; if it's missing, ask
-  the user for it and have them add it there. Never paste it into tracked scripts,
-  commits, CLAUDE.md or guided-test records — the same goes for its uid.
-- **Production is read-only**: the phase that reads from production uses the Admin
-  credentials in `.env.local` and only does `get`/queries. No `set`/`update`/`delete`,
-  no writes to Auth or Storage: a mistake there hits the user's real data, not a
-  fixture.
-- **Tracked helpers** (promoted from `e2e/scratch/` on 2026-09-17, third guided test
-  that wanted the mirror): `node e2e/mirror-dump.mjs` (step 1, read-only, loads
-  `.env.local` by itself) and `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
-  FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node e2e/mirror-load.mjs` (step 2). They
-  are tracked ON PURPOSE: reading production is gated by a permission rule on that exact
-  command (`Bash(node e2e/mirror-dump.mjs)` in the gitignored
-  `.claude/settings.local.json`), and a rule is only as safe as the code behind it — a
-  tracked file is reviewed in the diff, a scratch file is not. Keep the dump's SAFETY
-  CONTRACT header true, and never put the account, its uid or any document content in
-  them: the repo is public. Without that rule the dump is run by the user from the
-  prompt (`! node e2e/mirror-dump.mjs`).
-- **Two processes, not one**: the Admin SDK routes to the emulator for the whole
-  process as soon as `FIRESTORE_EMULATOR_HOST` is set, so the same script can't read
-  from production and write to the emulator (and without `gcloud` there is no managed
-  Firestore export, which would copy every user anyway).
-  1. *Dump* (no emulator env): `getAuth().getUserByEmail()` for the uid, then
-     `users/{uid}` and every document with `userId == uid` in the collections of
-     `firebase/firestore.rules` (currently `recipes`, `categories`, `techniques`,
-     `cooking_sessions`, `cooking_history`, `meal_plans`, `pantry_items` — realign if
-     new ones appear), saved as JSON in `e2e/scratch/mirror/`. Serialize `Timestamp`s
-     in a reversible form: `JSON.stringify` flattens them into plain objects and
-     sorting by `createdAt`/`completedAt` breaks.
-  2. *Load* (with `FIRESTORE_EMULATOR_HOST` / `FIREBASE_AUTH_EMULATOR_HOST`):
-     `getAuth().createUser({ uid, email, password })` with **the same uid**, so
-     ownership rules and `userId` filters match without rewriting anything, then the
-     documents with the same ids and the `Timestamp`s rebuilt.
-- **Password**: the real one is not copied and isn't needed. In the emulator the user
-  has a throwaway local password chosen by the script, same email: the guided tour
-  uses an email/password login even if production sign-in is via Google.
-- **Images**: `recipe.images` holds download URLs from the production bucket, which
-  the browser loads read-only anyway, so Storage doesn't need copying. Uploads made
-  during the guided test land in the Storage emulator.
-- **Decoy words still apply**: assertions never target content from the real archive
-  (it changes over time, and writing it into scripts or records would make it
-  public). The script adds its own decoy-word fixtures on top of the mirror and asserts
-  on those; the mirror provides context. Aggregate assertions on real data are fine
-  (before/after counts, "no recipe loses its categories").
-- **Teardown (phase G)**: `e2e/scratch/mirror/` contains personal data and is deleted
-  at the end of the guided test together with the script. The emulators persist
-  nothing unless `--export-on-exit` is passed: don't pass it with a mirror loaded. In
-  the guided-test record in CLAUDE.md write "mirror of the personal account" plus any
-  counts, never recipe names, email or uid.
+**Mirroring the real account (realistic data)**: when a guided test touches pre-existing
+data, it starts from a copy of the personal account inside the emulators, never from
+production. Full procedure and its reasons:
+[doc/guide/guided-testing.md](doc/guide/guided-testing.md#mirroring-the-real-account).
+- `node e2e/mirror-dump.mjs` → step 1, read-only on production, loads `.env.local` by
+  itself, writes `e2e/scratch/mirror/`
+- `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node
+  e2e/mirror-load.mjs` → step 2, same uid, throwaway local password
+- The account's email (`MIRROR_SOURCE_EMAIL` in `.env.local`), its uid and any document
+  content never enter a tracked file, a commit or a record: the repo is public
+- Assertions target the decoy-word fixtures added on top, never the real content;
+  `e2e/scratch/mirror/` is deleted when the guided test closes
 
 **Inspecting the real data state**: use the Admin SDK with `FIRESTORE_EMULATOR_HOST`
 set (the same pattern as the API routes, which already do it) to read the collections

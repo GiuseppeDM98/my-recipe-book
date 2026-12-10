@@ -10,8 +10,7 @@
  * Playwright arguments pass through (`--headed`, a file, `-g "name"`).
  */
 import { spawnSync } from 'node:child_process';
-
-export const E2E_PROJECT_ID = 'demo-ricettario';
+import { E2E_PROJECT_ID } from './support/demo-project.mjs';
 
 const args = process.argv.slice(2);
 const isDevRun = args.includes('--dev');

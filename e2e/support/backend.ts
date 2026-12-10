@@ -1,6 +1,7 @@
 /**
- * The one place of the suite that names the backend (WORKFLOW.md § 2: no spec names the
- * backend by literal — they all go through here).
+ * The one door of the suite to the backend (WORKFLOW.md § 2: no spec names the backend by
+ * literal — they all go through here). The literals themselves, the demo project and the
+ * emulator hosts, live in `demo-project.mjs`, which the runner reads too.
  *
  * Everything talks to the Firebase EMULATORS that `e2e/run.mjs` starts, through the Admin
  * SDK: fixtures are written and outcomes are read on Firestore itself, never inferred
@@ -11,13 +12,14 @@ import { expect, type Page } from '@playwright/test';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore';
+import { AUTH_EMULATOR_HOST, E2E_PROJECT_ID, FIRESTORE_EMULATOR_HOST } from './demo-project.mjs';
 
-const PROJECT_ID = 'demo-ricettario';
+const PROJECT_ID = E2E_PROJECT_ID;
 
 // Set BEFORE the Admin SDK initialises: with these hosts it can only reach the
 // emulators, whatever credentials or project the machine has lying around.
-process.env.FIRESTORE_EMULATOR_HOST ||= '127.0.0.1:8080';
-process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
+process.env.FIRESTORE_EMULATOR_HOST ||= FIRESTORE_EMULATOR_HOST;
+process.env.FIREBASE_AUTH_EMULATOR_HOST ||= AUTH_EMULATOR_HOST;
 
 const app = getApps()[0] ?? initializeApp({ projectId: PROJECT_ID });
 
