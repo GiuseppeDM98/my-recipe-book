@@ -21,7 +21,10 @@
 - **`e2e/run.mjs`** (`npm run test:e2e`): starts the emulators on the demo project
   `demo-ricettario` for the life of the run and hands the app a fake environment, so the
   suite does not depend on `.env.local` and cannot reach production or a paid API.
-- **`e2e/support/backend.ts`**: the one file that names the backend. Throwaway users
+- **`e2e/support/demo-project.mjs`**: the one file that names the backend by literal (the
+  demo project id, the emulator hosts). The runner and `backend.ts` both read it, so the
+  app and the specs cannot end up on two different emulator projects.
+- **`e2e/support/backend.ts`**: the one door of the specs to the backend. Throwaway users
   (`createTestUser`), seeds, `signIn(page, user)`, `idTokenFor(user)`, `readStatusAs(user,
   path)` for an owner/intruder pair through the rules. A spec reads outcomes from `db`,
   never from how a page looks.

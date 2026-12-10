@@ -254,8 +254,9 @@ the concrete commands and paths.
   vars are set — no flag to pass, and no real service-account credentials required
   in that case
 
-**Test identities**: `e2e/support/backend.ts` is the one file that names the backend
-(§ 2). `createTestUser(label)` creates the Auth account and its `users/{uid}` profile on
+**Test identities**: `e2e/support/backend.ts` is the one door to the backend (§ 2); its
+literals (demo project, emulator hosts) live in `e2e/support/demo-project.mjs`, which
+`e2e/run.mjs` reads too. `createTestUser(label)` creates the Auth account and its `users/{uid}` profile on
 the emulators, `signIn(page, user)` goes through the real login form, `idTokenFor(user)`
 gives a real ID token for a route called below the UI, `readStatusAs(user, path)` reads a
 document through the security rules (the owner/intruder pair). A tracked spec and a

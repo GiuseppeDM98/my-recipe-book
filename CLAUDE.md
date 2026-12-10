@@ -230,7 +230,7 @@ Notes:
 Tooling, traps and the full record of every closed guided test live in [doc/guide/guided-testing.md](doc/guide/guided-testing.md); the protocol is in [WORKFLOW.md](WORKFLOW.md) § 2, this repo's commands in § 3. What to know before touching anything:
 
 - **Tracked browser suite**: `npm run test:e2e` (`e2e/run.mjs`) starts the Firebase emulators on a demo project and the app on a production build, with a fake environment — it never reads `.env.local`, production or Anthropic. `-- --dev <file>` runs one area on `next dev`. One worker, one throwaway user per spec file
-- **`e2e/support/backend.ts`** is the only file that names the backend: users, seeds, sign-in, ID tokens, the owner/intruder read through the rules. A spec asserts on Firestore or on an HTTP status, never on page appearance alone
+- **`e2e/support/backend.ts`** is the only door to the backend (its literals live in `e2e/support/demo-project.mjs`, read by `e2e/run.mjs` too): users, seeds, sign-in, ID tokens, the owner/intruder read through the rules. A spec asserts on Firestore or on an HTTP status, never on page appearance alone
 - **`scripts/collaudo-finestre.mjs`** opens the guided tour's windows already signed in and closes them by itself; never dictate clicks or credentials to the user
 - **`e2e/scratch/`** (gitignored) holds one guided test's throwaway scripts, deleted when it closes; the suite ignores it unless `PLAYWRIGHT_BASE_URL` or `E2E_SCRATCH=1` is set
 - Emulator wiring: client opt-in with `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true`; the Admin SDK follows `FIRESTORE_EMULATOR_HOST` / `FIREBASE_AUTH_EMULATOR_HOST` by itself
