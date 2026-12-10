@@ -181,7 +181,8 @@ Full rules in [doc/guide/pantry-matching.md](doc/guide/pantry-matching.md). The 
 - **Cause**: since the 2026-12-06 upgrade every AI route answered 500 with an empty body on Vercel, at module load: firebase-admin 14 → `jwks-rsa` 4 → `require()` of `jose` 6 (ESM-only), and Vercel's runtime has no require(esm) on 22.x nor 24.x. Locally (Node 24) everything passed, the live check of 2026-12-06 included, because it ran on `next dev`
 - **Fix**: override `jwks-rsa > jose` 4.15.9 (one lockfile entry, audit unchanged); guard test `src/lib/firebase/admin-runtime.test.ts`; record and exit condition in [doc/guide/dipendenze.md](doc/guide/dipendenze.md). The Vercel project stays on Node 22.x
 - **Client**: the AI calls that show an error (PDF, free text, chat) read it through `readApiErrorMessage()` (`lib/utils/api-error.ts`): an empty or non-JSON body becomes an Italian message with the status instead of a JSON parse error
-- **Open / next**: production check after the deploy (the six routes without a token must answer 401 JSON); `firebase` stays on 10.14.1 waiting for a Firestore SDK off grpc-js 1.9; React 18 goes away with Next 17
+- **Verified in production** (2026-12-10, after the deploy of `main`): the six AI routes without a token answer 401 JSON instead of an empty 500
+- **Open / next**: `firebase` stays on 10.14.1 waiting for a Firestore SDK off grpc-js 1.9; React 18 goes away with Next 17
 
 Older entries live in `git log` (each feature ships as one squashed PR, e.g. "feat: integrate pantry with shopping list and cooking"), not here.
 
