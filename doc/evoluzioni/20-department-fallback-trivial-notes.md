@@ -129,7 +129,7 @@ Series labels (spec numbers, D-numbers, defect ids) never enter code, comments o
   "%s" in altro».
 - **AC11** — The nearest entry never reaches merging, pantry matching or the trivial filter: no
   file other than `ingredient-departments.ts` calls `nearestDictionaryDepartment`. Proof: the
-  function is not exported through `ingredient-matching.ts`; the guided phase A on the mirror
+  function is not exported through `ingredient-matching.ts`; phase A on the mirror
   (7.1) shows zero rows changing department unless they were in «Altro».
 - **AC12** — «Uve» → frutta, by whole key through the new `uve` entry. Proof: table row of test 5
   (red without the entry).
@@ -146,7 +146,7 @@ Owner (from the series index § 4):
   ambiente, circa, facoltativo…); «(pelati)», «(tipo 1)» restano prodotti diversi». Here it
   shapes the trivial rule: a closed list, read only inside parentheses.
 - **D7 (2026-12-10)** — every package is fixed, the canonical-key package included.
-- **D61 (2026-12-10)** — the 15 real AI calls authorised for guided tests go to specs 01-03: this
+- **D61 (2026-12-10)** — the 15 real AI calls authorised for verifications go to specs 01-03: this
   spec makes none (no AI route is involved).
 - **D64 (2026-12-10, makes D49 precise)** — the Firebase service key lives only on the owner's
   computer, for the mirror tool: phase A's dump reads it from there, read-only.
@@ -719,11 +719,11 @@ No route is touched: no HTTP-status test.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures are invented (decoy words *fenicottero*, *ornitorinco*), written by a throwaway script in
 `e2e/scratch/`, on the emulators (`npm run emulators`, `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm
-run dev`). One phase per message; expected outcome stated first; every check on Firestore.
+run dev`). The phases in a row; expected outcome stated first; every check on Firestore.
 
 ### 7.1 Phases
 
@@ -769,21 +769,20 @@ run dev`). One phase per message; expected outcome stated first; every check on 
   does not spread: with `{ parmigian: 'spezie' }` written by the script, «Parmigiano ornitorinco»
   stays in «Latticini» (the entry is removed after the check); (3) the intruder's `readStatusAs` on
   `users/<fixture uid>` → 403, the owner's → 200.
-- **F — Giro guidato** (after the owner's go). Windows opened by the agent with
-  `MSYS_NO_PATHCONV=1 node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture>
-  --url=/lista-spesa --width=390`; credentials never dictated. Items, one per message:
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures
+  `/lista-spesa` at 390×844, signed in as the fixture (`WORKFLOW.md` § 3). Items:
   1. Phone, «Per reparto»: the five rows sit in the departments listed in C.2; the bug would be a
      row in «Altro» or a missing «Sposta» icon.
   2. Phone, «Per ricetta»: the «Crema ornitorinco» group shows one item and «0/1»; the bug would
      be a visible «Acqua (del rubinetto)» or a count of 2.
-  Not covered by the tour: dark mode (no style change), desktop layout (no layout change).
+  Not covered by the captures: dark mode (no style change), desktop layout (no layout change).
 - **G — Ripristino.** Delete the fixtures and the throwaway script, delete `e2e/scratch/mirror/`,
-  `--chiudi` the windows, `node ~/.claude/processi-collaudo.mjs` at zero.
+  `node ~/.claude/processi-collaudo.mjs` at zero.
 
 ### 7.2 Expected record line
 
 «Department nearest entry + trivial notes: mirror invariance 0 changes outside Altro (N names out
-of Altro, M left), fixtures C1-C5 green, tour 2/2» — counts filled in by the session.
+of Altro, M left), fixtures C1-C5 green, phase F 2/2» — counts filled in by the session.
 
 ---
 
@@ -794,7 +793,6 @@ of Altro, M left), fixtures C1-C5 green, tour 2/2» — counts filled in by the 
 - Order: client-only; ships with the PR. It needs specs 06, 07, 18 and 19 merged first (it edits
   `shopping-state.ts`, the hook as spec 06 leaves it, and relies on the v2 key).
 - Owner steps:
-  - Look at the guided tour (phase F) — expected: both items as described.
   - After deploy, on the phone, open «Lista della spesa» «Per reparto» for the current week —
     expected: «Altro» holds only names with no dictionary word in them; no water or ice row whose
     parentheses hold only an amount or a note.
@@ -814,9 +812,9 @@ Net delta per document; the session measures each file before and after.
 | `doc/guide/pantry-matching.md` | «Out of scope, by decision» (:184-193), starting from the text specs 06 and 10 leave (06 rewrites the :188 reason, 10 the `CookableSuggestions` clause): the closing clause gains «an override applied to longer names of the same product» | +90 |
 | `CLAUDE.md`, outside the two capped blocks | Project Overview (:34): «curated dictionary → "Altro"» becomes «curated dictionary, then its nearest entry → "Altro"» (+24). «Pantry matching» department bullet (:146; no earlier spec of the series rewrites it — 10 and 16 add bullets, 18 and 19 rewrite the alias-key bullet :142): «→ curated dictionary → `'altro'` fallback» becomes «→ curated dictionary (whole key) → nearest dictionary entry (department only; overrides stay by whole key) → `'altro'` fallback» (+86) | +110 (≤ 450) |
 | `CLAUDE.md` «Recent Changes» | This spec's dated entry REPLACES the one standing (the block keeps one entry; the replaced one lives in `git log`), about 420 characters: «Departments and trivial notes: a name the dictionary does not know by its whole key takes the department of its nearest entry (`nearestDictionaryDepartment`: longest leading run, then the complement after «di»), overrides stay by whole key; water and ice with an amount or a tap/iced/water-type qualifier in parentheses are trivial, and saved ad-hoc groups hide them on read without rewriting» | new entry − replaced entry |
-| `CLAUDE.md` «Guided tests closed» | One line added, «- **<session date> — Department nearest entry + trivial notes**: mirror 0 changes outside Altro, fixtures C1-C5 green, tour 2/2» (the session writes its measured outcome in this shape); the oldest of the eight lines removed (its full record is already in `doc/guide/guided-testing.md`), so the block keeps 8 | ≈ 0 |
+| `CLAUDE.md` «Guided tests closed» | One line added, «- **<session date> — Department nearest entry + trivial notes**: mirror 0 changes outside Altro, fixtures C1-C5 green, phase F 2/2» (the session writes its measured outcome in this shape); the oldest of the eight lines removed (its full record is already in `doc/guide/guided-testing.md`), so the block keeps 8 | ≈ 0 |
 | `AGENTS.md` | No row added, none rewritten: the «Shopping List — Derived View» aggregation bullet (:405), as spec 19 leaves it, describes the key and merging and stays true; the trivial rule and the nearest entry live in the domain guide | 0 |
-| `doc/guide/guided-testing.md` | Record of the closed guided test (phases A-G, counts only) | +450 |
+| `doc/guide/guided-testing.md` | Record of the closed verification (phases A-G, counts only) | +450 |
 | `WORKFLOW.md` § 3 | The `Browser tests:` line as the previous spec of the series leaves it: only the test count (+2: tests 16, 17) and the measured wall time change | ±10 |
 | `Draft Release Temp.md` | Improvements: «Shopping list "Per reparto": items with an adjective or written as "spicchio d'aglio", "foglie di basilico" now land in the right department instead of "Altro"»; Bug Fixes: «Water and ice written with an amount or a note, such as "Acqua (circa 200 ml)" or "Acqua (del rubinetto)", no longer appear on the shopping list or in the pantry deduction» | +430 |
 | Code comments | 4.2, 4.4, 4.5, 4.6 as written | — |
@@ -911,57 +909,14 @@ Files touched:
   specs 06/07 on top of the v2 key of spec 19; the rubric sends a shared contract to Opus even when
   small. Nothing calls for high: no migration, no security, no performance risk.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/20-department-fallback-trivial-notes.md`
 
 Recommended: **Opus 5.5 · medium** · size **S**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/20-department-fallback-trivial-notes.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/20-department-fallback-trivial-notes.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 20 nella tabella dell'indice passano a «implemented <data>»
-```

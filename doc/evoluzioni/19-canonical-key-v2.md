@@ -782,7 +782,7 @@ user overrides `{'burr (morbido)': 'spezie'}`.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 **Mirror measurement first** (WORKFLOW § 3 «Mirroring the real account»; numbers only): `mirror-dump` then
 `mirror-load` into the emulators (`mirror-dump` reads production with the owner's computer-only key in `.env.local`,
@@ -835,14 +835,14 @@ checked by it and the array still holds it after the list is opened and a row is
 cleaned). (3) The intruder's `readStatusAs` on the fixture user's plan and on `users/<fixture uid>` → 403,
 the owner's → 200.
 
-**F — Giro guidato** (at the owner's go). `node scripts/collaudo-finestre.mjs --email=… --password=… --url=/lista-spesa`
-with the fixture's throwaway credentials; one item per message; the agent closes the windows after each OK.
+**F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures `/lista-spesa`,
+signed in as the fixture (`WORKFLOW.md` § 3).
 1. «Per ricetta»: «Pesce» and «Pesche» two rows, «Finocchio» one row «500 g». Bug: one fish/peach row, two fennel rows.
 2. «Per reparto»: «Pesce» under «Pesce», «Burro (morbido)» under «Spezie». Bug: «Pesce» under «Surgelati».
-Not covered by the tour: stored arrays and aliases (B-C).
+Not covered by the captures: stored arrays and aliases (B-C).
 
-**G — Ripristino.** Fixture user and documents deleted; `e2e/scratch/` and `e2e/scratch/mirror/` deleted; windows
-closed; `processi-collaudo.mjs` zero; emulators stopped.
+**G — Ripristino.** Fixture user and documents deleted; `e2e/scratch/` and `e2e/scratch/mirror/` deleted;
+`processi-collaudo.mjs` zero; emulators stopped.
 
 ---
 
@@ -863,9 +863,9 @@ Net delta per document; the session measures each file before and after.
 | `doc/guide/pantry-matching.md` | Starting from the text specs 06, 07, 10, 15, 16 and 18 leave (none of them touches «Matching» `:40-52` or «Stem collisions» `:171-177`). «Matching»: step 2b «Old alias: equal to the v1 key of the name → `'alias'`; on `V1_AMBIGUOUS_KEYS` → first suggestion only». The section spec 18 names «Ingredient keys are a versioned persisted format», starting from the text spec 18 leaves: the v2 rules (`STEM_EXCEPTIONS`, closed note list, dots, punctuation, «d'»), the dual read per format (§ 4.1 table), `k2-` ids with ALL/ANY and sibling rescue (add before remove), the merged-row limit of the v1 read (adopted 14). «Trivial ingredients», starting from the text spec 18 leaves: one sentence «a preparation note in parentheses does not change the key, so "Acqua (tiepida)" is trivial». «Stem collisions» (`:171-177`) rewritten to two sentences: words with two meanings have distinct keys through `STEM_EXCEPTIONS`, each with its own dictionary entry; the old v1 stems are read only as suggestions. «Where it lives» and the «Tests» line, starting from the text specs 10, 16 and 18 leave: `shopping-list-ids.ts` row, `ingredient-key.test.ts` and `shopping-list-ids.test.ts` added | +950 |
 | `CLAUDE.md` — outside the two capped blocks | «Pantry matching» bullet `:142`, starting from the text spec 18 leaves («Ingredient keys are a versioned persisted format: …»), gains at its end: «; live key v2 (`STEM_EXCEPTIONS`, closed-list notes in parentheses, punctuation, «d'» → «di »): v1 aliases and override keys are read through `canonicalIngredientKeyV1`, never on `V1_AMBIGUOUS_KEYS`; list ids are `k2-` + key (`shoppingItemId`), v1 ids read in memory, never migrated» | +282 (≤ 450) |
 | `CLAUDE.md` — «Recent Changes» | This spec's dated entry (key v2: fish and peaches apart, singular/plural and punctuation merged, preparation notes ignored, old marks/aliases/overrides read without migration) REPLACES the entry the previous spec left, which goes to `git log`; nothing is summed | this entry ≈ 450 characters, minus the length of the entry it replaces (spec 18's, about 500): ≈ −50 |
-| `CLAUDE.md` — «Guided tests closed» | One line for this guided test added; the oldest line the block holds at that moment removed, so it keeps the latest 8 (the full record stays in `doc/guide/guided-testing.md`) | ≈ 0 |
+| `CLAUDE.md` — «Guided tests closed» | One line for this verification added; the oldest line the block holds at that moment removed, so it keeps the latest 8 (the full record stays in `doc/guide/guided-testing.md`) | ≈ 0 |
 | `AGENTS.md` | Rewrites the «Shopping List — Derived View» bullet `:405` «Aggregation (`ingredient-aggregator.ts`) …» (no earlier spec of the series touches it) to: «Aggregation (`ingredient-aggregator.ts`): canonical key v2 (`canonicalIngredientKey`: accents, case and dots removed, other punctuation splits words, «d'» read as «di », closed-list preparation notes in parentheses dropped, conservative Italian singular/plural with `STEM_EXCEPTIONS` keeping pesca/pesce, grana/grano, polpa/polpo apart); row id `shoppingItemId(key)` = `k2-` + key, old v1 ids read in memory only; quantities summed … (rest of the bullet unchanged)». No row added, no row removed | +271 |
-| `doc/guide/guided-testing.md` | Full record of this guided test appended to the closed list (mirror counts as numbers only, phases A-G) | +600 |
+| `doc/guide/guided-testing.md` | Full record of this verification appended to the closed list (mirror counts as numbers only, phases A-G) | +600 |
 | `Draft Release Temp.md` | Bug Fixes, three lines: fish/peaches and grana/grano apart; singular/plural such as finocchio/finocchi, salsiccia/salsicce one item; punctuation, «d'» and preparation notes in brackets merge and find department and pantry | +620 |
 | `src/types/index.ts` `:41-47`, `:534`, `:541`; `src/types/pantry.ts:15-19` | Comments, starting from the text spec 18 leaves: v2 key, v1 read; `k2-` ids, v1 slugs read, never migrated | +260 |
 | `WORKFLOW.md` § 3, README | No change | 0 |
@@ -929,57 +929,14 @@ Files: `src/lib/utils/` `ingredient-aggregator.ts` (+test), `ingredient-key.test
   reused by specs 20 and 23. Medium suffices: the pure code is written and type-checked, and every pure test's mutation was run
   (26 of 26 red); the hook and E2E mutations are run once in session.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/19-canonical-key-v2.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/19-canonical-key-v2.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/19-canonical-key-v2.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 19 nella tabella dell'indice passano a «implemented <data>»
-```

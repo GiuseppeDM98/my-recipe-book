@@ -1179,7 +1179,7 @@ always `await expect(page.getByRole('button', { name: 'Avvia modalità cottura' 
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Throwaway script in `e2e/scratch/` (deleted at G), emulators + `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm
 run dev`. Fixtures invented, decoy words as in 6.4 plus «Gnocchi fennec».
@@ -1222,22 +1222,20 @@ run dev`. Fixtures invented, decoy words as in 6.4 plus «Gnocchi fennec».
   4. «Ricomincia» on a session closed meanwhile: a 2-day-old session, the dialog open; the script deletes
      the session through Admin, then taps «Ricomincia». Expected: the setup screen with «Avvia modalità
      cottura» enabled, no error toast (a session already gone counts as deleted), no history written.
-- **F — Giro guidato** (at the owner's go, before the commit; windows opened with
-  `node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture> --url=… [--width=390]`, never
-  dictated). At most five items:
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures, signed in
+  as the fixture (`WORKFLOW.md` § 3). At most five items:
   1. `/ricette/<Gnocchi fennec>/cooking` at 390 px (as from the recipe page), session started 2 days
      ago: the dialog «Riprendere la cottura?» reads well, «Riprendi» and «Ricomincia» are clear. Bug:
      text cut, buttons cramped, wrong date.
   2. Same, tap «Ricomincia»: the setup appears. Bug: cooking mode or an error. Then, on a second
      2-day-old session, «Continua» from its «In cucina» card: cooking mode straight away, no dialog.
      Bug: the dialog appears.
-  3. `/cotture-in-corso` at 1600 px, light then dark (the owner switches from «Impostazioni» → «Scuro»,
-     where spec 05 put the theme picker): «Ultima attività» and the «Ferma da 10 giorni»
+  3. `/cotture-in-corso` at 1600 px, light then dark (`tema: "dark"`): «Ultima attività» and the «Ferma da 10 giorni»
      chip legible, chip not terracotta. Bug: chip blue/grey or invisible in dark.
   4. `/statistiche`: «Ultima volta» shows dates. Bug: «—».
-  5. Two windows (same user, same cooking): check in the left one, then in the right one; reload
-     both: both checks there. Bug: one lost.
-  Not covered by the tour: a real phone in the kitchen, a cooking left overnight on a real device.
+  5. Two pages of the same session (same user, same cooking; a `script` step opens the second):
+     check in the first, then in the second; reload both: both checks there. Bug: one lost.
+  Not covered by the captures: a real phone in the kitchen, a cooking left overnight on a real device.
 - **G — Ripristino.** Fixtures removed, mirror folder deleted, scratch script deleted,
   `node ~/.claude/processi-collaudo.mjs` at zero.
 
@@ -1256,7 +1254,7 @@ run dev`. Fixtures invented, decoy words as in 6.4 plus «Gnocchi fennec».
      date; «Riprendi» keeps the checks. Open another from «Continua» in «In cucina» → expected: cooking
      mode at once, no question.
   3. Open «Statistiche» → expected: «Ultima volta» with dates, not «—».
-- Closing measure: the guided record (phases A-E green, tour done) and the whole suite green with the
+- Closing measure: the verification record (phases A-E green, phase F done) and the whole suite green with the
   new count in WORKFLOW § 3's `Browser tests:` line.
 
 ---
@@ -1270,7 +1268,7 @@ Net delta per document; the session measures each file before and after.
 | CLAUDE.md | «Cooking data», starting from the text spec 24 leaves (its timer bullet stays): two bullets added — «- A session started more than 12 h ago asks «Riprendi»/«Ricomincia», except from «Continua» in «In cucina» (`?riprendi=<id>`, resumes); one whose `cooking_history/{id}` exists is dropped on open (`decideSessionOnOpen`, `lib/utils/cooking-session-rules.ts`)» and «- Progress only through `computeCookingProgress` (current recipe ids); checks written one item at a time (`setCookingSessionItemChecked`). Details: AGENTS.md §4» (418 measured). «Recent Changes»: this session's entry REPLACES the previous one. «Guided tests closed»: this session's one-liner is added and the oldest line of the block is removed (the full record stays in `doc/guide/guided-testing.md`). | +418 outside those two blocks |
 | AGENTS.md | (1) Quick Reference row «Cooking sessions» (:31), rewritten: fix cell «Use the setup screen pattern» → «setup screen + start lock + re-read; resume via `pickResumeSession`»; problem cell unchanged (spec 28 adds «or on a double tap» and replaces «start lock», the provisional `startLockRef`, with `runGuardedWrite`, starting from this text) (+39). (2) Row «Array field rewritten from a cached copy» (:115), starting from the text spec 06 leaves: its fix cell gains «; cooking checks one item at a time (`setCookingSessionItemChecked`)» (+65). (3) § 3 «Cooking History» paragraph (:191), rewritten: «created only by `Termina cottura`» → «created by `Termina cottura`, or by «Ricomincia» on a legacy `pantryDeducted` session (`finalizeCookingTx`, no stock change)» (+105). (4) § 3 query-key table rows :210-211, rewritten: `['cookingSessions', uid]` → «`cookingSessionsQueryKey(uid)` (`lib/utils/cooking-session-rules.ts`)», `['cookingHistory', uid]` → «`cookingHistoryQueryKey(uid)` (`lib/utils/cooking-stats.ts`)» (+90). (5) § 4 «Setup Screen Pattern» (:232-236), starting from the text spec 22 leaves (22's first sentence — the effect only reads, plan keys through `window.location.search` — stays, and `riprendi` is read the same way): the snippet `setIsSetupMode(!await getCookingSession(...))` is replaced by the open flow — read once (`sessionInitialized`), duplicates through `pickResumeSession`, `cookingHistoryEntryExists` → `decideSessionOnOpen(session, exists, now, resumeRequested)`: 'discard' deletes (history already written), 'resume' enters cooking, 'ask' opens the `ConfirmDialog` «Riprendi»/«Ricomincia»; age = now − `startedAt`, 12 h; «Continua» links with `?riprendi=<sessionId>` (`cookingResumeHref`), read once and dropped with `history.replaceState`, so a reload asks again; `handleStart` only from a click, locked and re-reading first (+600 / −120). (6) § 4 «Completion Pattern» (:238), starting from the text spec 12 leaves: 12's sentence «The only other deletes are explicit user actions and write no history: «Elimina sessione» in «In cucina» (`deleteCookingSession`), and deleting the recipe, which deletes every open session of that recipe in the same batch as the recipe (`deleteRecipe`, ids from `getCookingSessionIdsForRecipe` re-read at confirm).» becomes «The other deletes write no history: «Elimina sessione» in «In cucina» (`deleteCookingSession`); «Ricomincia» in cooking mode (except on a legacy `pantryDeducted` session, recorded through `finalizeCookingTx` with no stock change); deleting the recipe, which closes its open sessions in the same batch (`deleteRecipe`, ids from `getCookingSessionIdsForRecipe` re-read at confirm); and the only AUTOMATIC delete on open: a session whose `cooking_history/{id}` already exists (`decideSessionOnOpen`).» (+200). | ≈ +980 (+1,100 / −120) |
 | doc/guide/pantry-matching.md | «End-of-cooking deduction», starting from the text specs 21, 22 and 24 leave in that section (they rewrite :133-135 and add lines; :136 is still the de6e64a text): :136 «Abandoning a session from `/cotture-in-corso` never deducts and never writes history.» → «Abandoning a session («Elimina sessione» in `/cotture-in-corso`, «Ricomincia» in cooking mode) or dropping one whose history already exists never deducts and never writes history; the exception is «Ricomincia» on a legacy `pantryDeducted` session, recorded through `finalizeCookingTx` with no stock change.» | ≈ +250 |
-| doc/guide/guided-testing.md | Closed-test record of this session (phases A-G, the tour, what was not seen). | ≈ +1,000 |
+| doc/guide/guided-testing.md | Closed-test record of this session (phases A-G, what the captures did not cover). | ≈ +1,000 |
 | WORKFLOW.md § 3 | `Browser tests:` line rewritten with the new test count and wall time. | ≈ +5 |
 | Draft Release Temp.md | Improved: «Cooking mode now asks whether to resume or start over when a cooking opened from its recipe was started more than 12 hours ago, showing when it began; "Continua" in "In cucina" resumes straight away». Fixed: rewrite line 78 to «… without a hard refresh — the page now updates immediately after starting, checking off or finishing a cooking»; + «Fixed "Ultima volta" in Statistics always showing a dash»; + «Fixed cooking progress going past 100% after editing a recipe mid-cooking»; + «Fixed two cooking sessions being created by a quick double tap»; + «Fixed checks made on two devices overwriting each other»; + «Fixed "In cucina" and Statistics showing an empty page when they could not load»; + «Fixed failed cooking saves and failed closes in "In cucina" passing in silence». | ≈ +1,000 |
 | README.md, SETUP.md, DESIGN.md | none | 0 |
@@ -1385,57 +1383,14 @@ creates query-key and
 progress contracts that later specs read; per the rubric a shared contract calls for Opus even at M.
 Medium is enough: no migration, no rules, no security surface.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/25-cooking-sessions-stats.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/25-cooking-sessions-stats.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/25-cooking-sessions-stats.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 25 nella tabella dell'indice passano a «implemented <data>»
-```

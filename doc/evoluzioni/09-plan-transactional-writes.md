@@ -73,7 +73,7 @@ specs touch the same function the split is stated.
   elsewhere, "Rimuovi giorno" shows the SDK's text. The update rule
   `allow update, delete: if isOwner(resource.data.userId)` (`firebase/firestore.rules:68`) reads a
   field of a document that no longer exists, so the write is refused with `permission-denied` and
-  the toast reads «Missing or insufficient permissions.»; guided phase C5 records the
+  the toast reads «Missing or insufficient permissions.»; phase C5 records the
   `FirebaseError.code` the new transaction receives in that case. `handleSlotSelect` / `handleSlotClear` (:199-200, :207-208) use fixed Italian
   text instead, so the same cause gives different messages.
 
@@ -113,7 +113,7 @@ leaves the queue and the screen recomputes. Toasts never show a raw Firebase mes
   write only the structural keys"; E2E AC1 test also asserts `shoppingCheckedIds` unchanged.
 - **AC4** — A legacy slot (`servingsPlanned` missing/null) not targeted by an op is stored
   deep-equal to before. Proof: Jest `meal-plan-slots.test.ts` "should leave a legacy slot
-  untouched when another meal changes"; guided phase A.
+  untouched when another meal changes"; phase A.
 - **AC5** — A failed op disappears from the screen while ops queued after it stay; no snapshot is
   restored. Proof: Jest `plan-op-queue.test.ts` "should roll back only the failed op".
 - **AC6** — Two ops in the same tick (stepper flush + variant) are both persisted, in order.
@@ -129,7 +129,7 @@ leaves the queue and the screen recomputes. Toasts never show a raw Firebase mes
   a plan deleted elsewhere".
 - **AC8** — Offline, an edit rolls back with «Non sono riuscito a salvare: controlla la connessione
   e riprova» and Firestore is unchanged once back online. Proof: E2E `plan-writes.spec.ts` "should
-  put the cell back when the write fails offline"; guided phase C measures the delay.
+  put the cell back when the write fails offline"; phase C measures the delay.
 - **AC9** — No toast shows a raw Firebase message: only a `PlannerError` message or a fixed Italian
   text. "Copia piano" onto a taken week still reads «Esiste già un piano per quella settimana».
   Proof: Jest `planner-errors.test.ts` "should hide a FirebaseError behind the fixed text"; hook
@@ -146,7 +146,7 @@ leaves the queue and the screen recomputes. Toasts never show a raw Firebase mes
   servings to 4"; E2E AC10 test reads `recipes/{id}.servings === 4`.
 - **AC12** — "Copia piano" copies the confirmed server state, after the queue drains. Proof: Jest `useMealPlanner`
   "should copy the confirmed plan once the queue drains" + `plan-op-queue.test.ts` "whenIdle should
-  wait for an op queued while waiting" + guided phase C.
+  wait for an op queued while waiting" + phase C.
 - **AC13** — Back to the foreground with the queue empty, on the calendar, with the editor and the
   copy / delete dialogs closed, the plan is re-read once; a structural difference is shown with «Ho
   aggiornato il piano con modifiche fatte su un altro dispositivo»; nothing is written. Proof:
@@ -1077,7 +1077,7 @@ Changes:
   deterministic, and `PlannerError` thrown inside aborts without retry (SDK :17567-17576, § 4.2).
 - **Client transactions need the server** — here this means offline the op fails after the SDK's
   five attempts (about 8 s of backoff, § 4.2); the cell goes back with a toast (A1). E2E 3 waits up
-  to 30 s; guided phase C4 records the measured delay. The write-timeout and network indicator are
+  to 30 s; phase C4 records the measured delay. The write-timeout and network indicator are
   not added here (heir: 28).
 - **Two write doors on one document** — here this means structural edits of an existing plan go
   only through `runPlanOp` → `mutateMealPlan`; replacing a whole week stays 08's
@@ -1266,7 +1266,7 @@ assertions on `db`)
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures (throwaway script in `e2e/scratch/`, decoy words): user `doppio-ornitorinco`; recipes
 'Sformato fenicottero' (servings 2), 'Vellutata ornitorinco', 'Torta capibara', 'Polpette
@@ -1305,10 +1305,10 @@ per WORKFLOW § 3. Every outcome below is asserted by the script on the emulated
   the seeded plan succeeds; the same call as a second throwaway user rejects with `PlannerError`
   `'gone'` (underlying `permission-denied`) and the document is unchanged. No rule changes, so
   this pairs the mapping, not a new guard.
-- **F — Tour** (at the owner's go, before the commit; `MSYS_NO_PATHCONV=1 node
-  scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture> --url=/pianificatore
-  --url=/pianificatore --title="Telefono" --title="PC" --base=http://localhost:3000`, opened by
-  the assistant; the script drives the actions, the owner only looks; at most five items):
+- **F — Before and after** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures
+  `/pianificatore`, signed in as the fixture (`WORKFLOW.md` § 3). In items 1 and 2 the captured
+  page is «Telefono»: a `script` step opens a second page of the same session, «PC», acts there
+  and brings «Telefono» back to the foreground. At most five items:
   1. «PC» clears a meal, then «Telefono» is brought back to the foreground: the meal disappears
      and the toast «Ho aggiornato il piano con modifiche fatte su un altro dispositivo» appears.
      Bug: no toast, or a toast after our own edit.
@@ -1316,14 +1316,14 @@ per WORKFLOW § 3. Every outcome below is asserted by the script on the emulated
      esiste più: forse è stato eliminato da un altro dispositivo», setup screen with «Nessun piano
      per questa settimana». Bug: English text, two toasts, the calendar stays, or the banner
      «Questa settimana ha già un piano».
-  3. Offline at 390 px (`--width=390`), people +1: the number goes back and the error toast says to
+  3. Offline at 390 px, people +1: the number goes back and the error toast says to
      check the connection. Bug: the number stays, or the toast is raw.
   4. AI save on a changed meal: «Ricetta salvata, ma il pasto era cambiato» as an info toast, not
      an error. Bug: red error styling or «Salvata» on the card.
   5. Dark mode, the same three toasts: readable on the warm dark palette.
-  Not covered by the tour: two real phones, and `visibilitychange` on the installed app (Android
+  Not covered by the captures: two real phones, and `visibilitychange` on the installed app (Android
   and iOS) — owner rollout step.
-- **G — Restore.** Expected: windows closed with `--chiudi`, `node ~/.claude/processi-collaudo.mjs`
+- **G — Restore.** Expected: `node ~/.claude/processi-collaudo.mjs`
   at zero, scratch script deleted, emulators stopped, outcome recorded (CLAUDE.md «Guided tests
   closed»: one line in, the oldest out; guided-testing.md full record).
 
@@ -1451,56 +1451,13 @@ creates shared contracts (`PlanOp`, `mutateMealPlan`, `runPlanOp`, `PlannerError
 concurrency model of persisted data. Medium is enough: the design, the pure code and the queue are
 already written and run.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/09-plan-transactional-writes.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/09-plan-transactional-writes.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/09-plan-transactional-writes.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 09 nella tabella dell'indice passano a «implemented <data>»
-```

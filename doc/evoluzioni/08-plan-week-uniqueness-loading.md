@@ -63,12 +63,12 @@ Goal: a week has one plan that every reader agrees on; creating a plan never sil
 - **AC6** — A saved-plan chip opens THAT plan by id; a chip whose plan was deleted elsewhere shows «Questo piano non esiste più…», refreshes the chips and creates nothing. Closed by: hook test `should report a deleted plan as gone when opened by id`; E2E `should open a saved plan by id and report one deleted elsewhere` (zero `meal_plans` for that week afterwards).
 - **AC7** — While recipes load or after a recipe read error with no recipe loaded, Genera is disabled with the reason; on error a «Riprova» refetches; «Crea piano manuale» stays available; a failed background refetch with recipes already loaded keeps Genera available on those recipes. Closed by: pure test `should tell loading, error, empty and ready recipes apart`; page tests `should disable Genera while recipes load and keep manual creation` and `should offer Riprova when recipes fail to load`.
 - **AC8** — With zero recipes Genera is disabled with «Aggiungi la tua prima ricetta» (link to `/ricette/nuova`); nothing is written. Closed by: E2E `should disable Genera on an empty cookbook and write nothing`.
-- **AC9** — A generation that fills no meal shows its own toast, distinct from «Alcuni pasti…». Closed by: pure `classifyUnfilledMealTypes` test; guided phase C3.
+- **AC9** — A generation that fills no meal shows its own toast, distinct from «Alcuni pasti…». Closed by: pure `classifyUnfilledMealTypes` test; phase C3.
 - **AC10** — ↺ and «Riempi con shuffle» never run on unloaded recipes: ↺ answers with a loading/error message and does not write; autofill is disabled unless recipes are ready, and its tooltip names the real reason (loading, read error, empty cookbook); the «Il piano è vuoto» banner promises ↺ only when recipes are ready. Closed by: page tests `should not re-roll a slot while recipes are unavailable` and `should not promise a re-roll on an empty plan when the cookbook is empty`.
 - **AC11** — An init read error shows a danger banner «Non riesco a caricare il pianificatore» with «Riprova» instead of the setup; «Riprova» puts the page back in its loading state (banner gone) until the new read answers; a failure of the saved-plans read alone does not discard the week's plan. Closed by: page tests `should show an error with Riprova when the planner cannot load` and `should keep the week's plan when only the saved plans fail to load`.
 - **AC12** — The AI-recipe save state (`saving`/`saved`/`expanded`) never leaks from one plan to another. Closed by: page test `should not show a recipe as saved after switching to another plan`.
 - **AC13** — Copying a plan leaves unsaved AI recipes behind (cells empty in the copy) and says how many; other slots travel unchanged. Closed by: pure `buildPlanCopy` test; E2E `should leave unsaved AI recipes out of a copied plan`.
-- **AC14** — Legacy invariance: opening, navigating and copying never rewrite a slot; a legacy `servingsPlanned == null` slot is carried by reference. Closed by: pure `buildPlanCopy` reference test; guided phase A (`updatedAt` unchanged after navigation).
+- **AC14** — Legacy invariance: opening, navigating and copying never rewrite a slot; a legacy `servingsPlanned == null` slot is carried by reference. Closed by: pure `buildPlanCopy` reference test; phase A (`updatedAt` unchanged after navigation).
 - **AC15** — The Genera flow has a tracked test. Closed by: E2E `should generate a plan for every planned meal on a free week` (one document, every slot with `servingsPlanned` = 2, `defaultServingsPlanned` = 2).
 
 ---
@@ -680,7 +680,7 @@ Expected suite growth: 7 tests, about +35 s on the whole run (today 68 s / 17 te
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Throwaway script `e2e/scratch/settimana-unica.mjs` (Admin SDK on the emulators, `npm run emulators` + `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev`). Fixtures, invented: user `collaudo-settimana@e2e.test` with one category «Piatti di prova» and recipes «Sformato fenicottero», «Zuppa ornitorinco», «Torta pangolino», all three with `categoryIds: [<id of «Piatti di prova»>]` (the per-meal filter of the setup appears only with `categories.length > 0`, MealPlanSetupForm.tsx:398-402); a second user `collaudo-vuoto@e2e.test` with no recipe; for the first user: a legacy plan on W-1 with `servingsPlanned` absent on every slot and one `newRecipe` slot «Crostata axolotl» on Monday pranzo; a second legacy plan on W-2 with one `newRecipe` slot «Sformato lemure» on the same Monday pranzo (same `${dayIndex}-${mealType}` key, so the old Sets would leak between them); two plans on W+2 (`'0-older'`, `'1-newer'`). The mirror of the real account is not needed (no pre-existing data semantics change beyond duplicates, which fixtures cover).
 
@@ -689,14 +689,14 @@ Throwaway script `e2e/scratch/settimana-unica.mjs` (Admin SDK on the emulators, 
 - **C — Comportamento nuovo** (one by one, expected first): C1 Genera on a taken week → dialog, «Annulla» → `meal_plans` count unchanged; C2 «Sostituisci piano» → same id, `shoppingCheckedIds` `[]`; C3 Genera on W+3 with «Piatti di prova» excluded for both pranzo and cena (the per-meal category filter in the setup) → toast «Nessun pasto riempito…» and a document with `slots: []`; C4 copy W-1 → W+6: copy has every slot except «Crostata axolotl», legacy slots without `servingsPlanned` (deep-equal with the source minus one), toast «1 pasto…»; C5 save «Crostata axolotl» on W-1 (its card shows «Salvata»), then «Settimana precedente» to W-2 → the «Sformato lemure» card shows «Salva nel ricettario», not «Salvata», and its panel is closed.
 - **D — Sotto la UI**: with the setup of W+7 open and the week free on screen, the script writes a plan for W+7 with the Admin SDK ("another device"); Genera → expected: the replace dialog (the guard reads the server, not the stale chip list), no second document.
 - **E — Casi negativi** (the rules do not change, so the pair is a READ pair through them, with `readStatusAs`): the first user reads their `'1-newer'` plan → 200; `collaudo-vuoto` reads the same path → 403; a plan id the script has just deleted → 403 for its owner too (the fact `isPlanGoneError` relies on). Then the negative of the new flow: with the replace dialog open on a week whose plan is P, the script deletes P and writes another plan Q for that week with the Admin SDK; the owner's «Sostituisci piano» → expected: the dialog asks again (it now names Q), Q's `updatedAt` is unchanged and the week still holds one document — nothing is written onto a plan the user did not see (§ 3 #4).
-- **F — Giro guidato** (at the owner's go, before the commit; windows opened with `MSYS_NO_PATHCONV=1 node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture> --url=/pianificatore`, the fixture password from the seed script, never dictated; one item per message):
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures `/pianificatore`, signed in as the fixture user of each item (`WORKFLOW.md` § 3):
   1. Setup of the current week with a saved plan: the banner text and, after Genera, the dialog «Sostituire il piano di questa settimana?» — must read clearly that meals, checks and manual items are lost; bug: a plan created without the dialog.
-  2. User `collaudo-vuoto`, `--width=390`: Genera disabled, the line «Il ricettario è vuoto…» with the link inside the sticky CTA bar, above the bottom navigation; bug: the line hidden behind the bar, or the link under 44 px.
+  2. User `collaudo-vuoto` (the item's own `accesso`), 390×844: Genera disabled, the line «Il ricettario è vuoto…» with the link inside the sticky CTA bar, above the bottom navigation; bug: the line hidden behind the bar, or the link under 44 px.
   3. W+2 duplicates: warning banner and chip suffixes; bug: identical chips.
   4. Copy of W-1: the toast wording about the AI recipe left behind; bug: no mention, or a copy with the AI recipe.
-  5. Dark theme of item 2, switched from the app's theme control in the same window (the script has no colour-scheme option): the reason line and the invite link legible; bug: low contrast.
-  Not covered by the tour: the init error banner and the recipes-loading line (transient; covered by page tests 25-28); two real devices racing in the same second (accepted, made visible by the banner).
-- **G — Ripristino**: `--chiudi` on the windows, delete both fixture users' data and the script, `node ~/.claude/processi-collaudo.mjs` at zero; record in `doc/guide/guided-testing.md` and one line in CLAUDE.md «Guided tests closed», the block's oldest line removed (§ 9).
+  5. Dark theme of item 2 (`tema: "dark"`): the reason line and the invite link legible; bug: low contrast.
+  Not covered by the captures: the init error banner and the recipes-loading line (transient; covered by page tests 25-28); two real devices racing in the same second (accepted, made visible by the banner).
+- **G — Ripristino**: delete both fixture users' data and the script, `node ~/.claude/processi-collaudo.mjs` at zero; record in `doc/guide/guided-testing.md` and one line in CLAUDE.md «Guided tests closed», the block's oldest line removed (§ 9).
 
 ---
 
@@ -706,7 +706,7 @@ Throwaway script `e2e/scratch/settimana-unica.mjs` (Admin SDK on the emulators, 
 - Environment variables: none.
 - Order: code only. Old open tabs keep the old behaviour until reload (they can still create a duplicate; the new code makes it visible and deletable).
 - Owner-only steps: none required. Optional, one line: open «Pianificatore» → «Nuovo piano» on the production account and look at «Piani già salvati» — expected: any duplicated week shows « · piano 2»; delete the one not wanted.
-- Measure that closes: `npm run test` green (33 new tests), `npx tsc --noEmit`, `npx next build --webpack`, `npm run test:e2e` green with the 7 new tests, guided phases A-E green and tour F closed.
+- Measure that closes: `npm run test` green (33 new tests), `npx tsc --noEmit`, `npx next build --webpack`, `npm run test:e2e` green with the 7 new tests, phases A-G of § 7 green.
 
 ---
 
@@ -717,13 +717,13 @@ Net deltas per document; the session measures each file before and after and che
 - **CLAUDE.md** (net, outside the two blocks below: about +300, within the 450 per spec):
   - «Family plan» section (:124-131), new bullet (new bullet: no existing bullet covers week uniqueness): «One plan per week: every reader resolves a week through `getMealPlanByWeek()` (canonical = most recently updated); a plan is created only behind the week-taken guard of `useMealPlanner`, and «Sostituisci» rewrites the same document — details in AGENTS.md "One plan per week"» (+~300). The function-level detail (`pickCanonicalWeekPlan`, `replaceMealPlanContent`, `buildPlanReplacement`, the in-flight lock, the copy filter) lives in AGENTS.md, not here.
   - «Recent Changes»: the single entry is REPLACED by this spec's (≤ 600 characters: one plan per week with confirmed replace, canonical week plan for planner and shopping list, Genera gated on loaded recipes, init error banner, copies leave unsaved AI recipes behind); the entry the previous spec left goes to `git log`. Net: this entry's length minus the replaced one's, measured by the session.
-  - «Guided tests closed»: one line added («One plan per week + planner loading states»: phases A-E green, tour F outcome, ~150 characters) and the oldest line of the block removed, so the block keeps 8 lines (the full record stays in `doc/guide/guided-testing.md`). Net ≈ 0.
+  - «Guided tests closed»: one line added («One plan per week + planner loading states»: phases A-E green, phase F outcome, ~150 characters) and the oldest line of the block removed, so the block keeps 8 lines (the full record stays in `doc/guide/guided-testing.md`). Net ≈ 0.
 - **AGENTS.md** (net about +1,200, no ceiling):
   - § 9 «Copy plan» paragraph (:397) rewritten: "verbatim" becomes "verbatim except unsaved AI recipes (`newRecipe`), left empty in the copy with a notice" (+~120).
   - § 9 «One plan per week», new paragraph right after «Copy plan» (new paragraph: no existing paragraph covers it): every reader resolves a week through `getMealPlanByWeek()` → `pickCanonicalWeekPlan()` (newest `updatedAt`, then `createdAt`, then lowest id; two equalities, no `orderBy`, no index); a plan is created only through `runWeekCreation` in `useMealPlanner` (week-taken guard read from the server + in-flight ref lock); «Sostituisci piano» rewrites the SAME document with `replaceMealPlanContent()` in a transaction, shopping state reset through `buildPlanReplacement()` (a new per-plan field must join it and its key-set test); existing duplicates are surfaced (banner, « · piano N» chips) and never auto-merged; the ordinal follows the last edit, so editing the older plan of a duplicated week makes it canonical — intended; a deleted plan read by id answers `permission-denied`, read as gone by `isPlanGoneError()` (+~800).
   - Quick Reference, new row (new row: no existing row covers it — «React Query + user null» :56 is about auth timing, not about data while loading): «`useRecipes()` returns `[]` while loading or failed» → an empty plan saved / «non hai ricette» shown to a user who has them → gate on `loading`/`error` through `getRecipesAvailability()` (+~280).
   - The «last write wins on the whole plan — accepted» sentence (:382) is not touched here (spec 09 rewrites it).
-- **doc/guide/guided-testing.md** (net about +1,200): the record of this guided test (+~900) and the trap «a double tap is reproduced with two `.click()` in one `evaluate`; absence of a second write is proven by a later write acknowledged in order» (+~300), in the traps list (new entry: no existing trap covers it).
+- **doc/guide/guided-testing.md** (net about +1,200): the record of this verification (+~900) and the trap «a double tap is reproduced with two `.click()` in one `evaluate`; absence of a second write is proven by a later write acknowledged in order» (+~300), in the traps list (new entry: no existing trap covers it).
 - **WORKFLOW.md § 3** (net ±20): the `Browser tests:` line rewritten with the measured whole run; § 3 stays under its 12,000-character ceiling.
 - **Draft Release Temp.md** (net about +560; ceiling 60,000), «🐛 Bug Fixes», planner area: «Fixed the Meal Planner creating a second plan for a week that already had one: generating or creating a plan now asks before replacing it, and the shopping list always follows the week's most recent plan.» · «Fixed the Meal Planner treating recipes that were still loading, or failed to load, as an empty cookbook; with no recipes yet, Generate now invites you to add your first one.» · «Fixed copying a plan duplicating AI recipes that were never saved: they are now left out of the copy, with a notice.» (+~560). Line 36 («Added the Weekly Meal Planner…») is not rewritten.
 - **Code comments**: `getMealPlanByWeek`, `getMealPlan` (measured), `createMealPlan`, `buildPlanCopy`, `useMealPlanner` CHECKLIST item (4), `MealPlanSetupForm` and `PlanStructureCard` new props, `getRecipesAvailability` (why loaded recipes win over a refetch error), page header comment «ON MOUNT» (:48-50) gains the error state.
@@ -785,56 +785,13 @@ Files touched:
 
 Size **M**: one area (planner), no migration, 6 production files + 2 new pure modules, 7 E2E tests. Model **Opus 5.5 · medium**: the spec creates shared contracts (`PlannerError`, `getMealPlanByWeek`/`pickCanonicalWeekPlan`, `replaceMealPlanContent`, `recipesReady`) that specs 09, 12, 22, 23, 27 and 28 build on. Nothing requires high effort: every choice is decided here and the pure code is already written and run.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/08-plan-week-uniqueness-loading.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/08-plan-week-uniqueness-loading.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/08-plan-week-uniqueness-loading.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 08 nella tabella dell'indice passano a «implemented <data>»
-```

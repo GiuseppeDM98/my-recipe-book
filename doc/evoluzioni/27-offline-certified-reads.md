@@ -232,8 +232,9 @@ Adopted here (reversible, 2026-12-10):
     `cutFirestore`. Auth and the Next server keep answering. A declared offline (browser event) is proven in
     Jest with `onlineManager.setOnline(false)`: `context.setOffline` also cuts the app server, so a production
     build cannot navigate.
-11. **`openTourWindows` gains `afterOpen?: (page: Page, index: number) => Promise<void>`**, next to 01's
-    `prepareContext`, so the tour can cut Firestore after sign-in and leave a page already showing the banner.
+11. **Withdrawn on 2026-12-18.** It added an `afterOpen` option to `openTourWindows`, so that the owner's
+    tour could cut Firestore after sign-in. Phase F is now captured by the `collaudo` skill, where a `script`
+    step of the item does it (§ 7); `scripts/collaudo-finestre.mjs` is not touched.
 12. **Shopping list: 06's `shoppingListBlocks` stays the rule of what is on screen.** The page keeps
     `shoppingListBlocks(planError, adHocError, adHocRecipes.length)`, fed with the flags this spec derives
     from `planState`/`adHocState` (a paused read now counts). With the plan unread, the recipe groups that
@@ -911,11 +912,6 @@ their only use. `Button` stays (`:192`, `:354`, `:371`, `:375`).
   }
   ```
   `Route` is added to the `@playwright/test` type import.
-- `scripts/collaudo-finestre.mjs` `openTourWindows` (as 01, 13 and 24 leave it: `prepareContext`,
-  `afterSignIn`, `localStorage`): new option `afterOpen?: (page: Page, index: number) => Promise<void>`,
-  awaited for each window after its `page.goto` (`:114` at de6e64a) or, for the first window, after 13's
-  skip of it. The JSDoc gains its `@param options.afterOpen` line next to 01's
-  `prepareContext`; the CLI is unchanged.
 - No API route, rule, index or env var.
 
 ### 4.10 Indirect readers (same data elsewhere), measured
@@ -979,7 +975,7 @@ their only use. `Button` stays (`:192`, `:354`, `:371`, `:375`).
   the same `syncUserDocument`, so a late answer of an earlier attempt writes nothing.
 - **SDK backoff after the network returns.** The Firestore client reconnects with exponential backoff, so a
   «Riprova» in the first seconds after a long cut can fail once more. Here this means the E2E clicks
-  «Riprova» inside `expect(...).toPass({ timeout: 90_000 })`, and the guided test measures the delay.
+  «Riprova» inside `expect(...).toPass({ timeout: 90_000 })`, and the verification measures the delay.
 - **StrictMode double effect.** Here this means the cooking lookup keeps the `sessionInitialized` ref and no
   cleanup flag. The auth effect resets `activeRef.current = true` on every mount.
 - **Series labels never in code, comments or test names.** Here this means no «D45», «spec 27» or
@@ -1103,7 +1099,7 @@ WORKFLOW § 3 `Browser tests:` line: re-measured on the whole run.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures: throwaway `e2e/scratch/offline-letture-seed.mjs` (Admin SDK, emulators):
 - user «cuoca-fenicottero» with a local password chosen by the script;
@@ -1113,8 +1109,9 @@ Fixtures: throwaway `e2e/scratch/offline-letture-seed.mjs` (Admin SDK, emulators
 - pantry «burro pellicano» 100 g and «ornitorinco in scatola» 2 pz;
 - an open cooking session on the recipe.
 
-Throwaway `e2e/scratch/offline-letture-tour.mjs` calls `openTourWindows` with `afterOpen` (cut via
-`context.route` on the emulator host, then a click on the sidebar link of the item under test).
+Phase F is captured by the `collaudo` skill, signed in as «cuoca-fenicottero» (`WORKFLOW.md` § 3): in each
+item a `script` step cuts Firestore (`context.route` on the emulator host), then a click opens the sidebar
+link of the page under test; item 3 loads the page with Firestore already cut.
 
 - **A — Invarianza** (scripted). Expected: online, Dispensa, Lista, Pianificatore, Cottura and startup show
   the fixtures exactly as before. Existing E2E files are green (`auth-recipes`, `plan-shopping`,
@@ -1161,22 +1158,20 @@ Throwaway `e2e/scratch/offline-letture-tour.mjs` calls `openTourWindows` with `a
   3. A week the server says is empty is not an error: online, «Settimana successiva» on the list twice →
      «Nessun piano per questa settimana», no banner; a custom item added there is in
      `localStorage['shopping_list:<uid>:<week>']` and in no plan document.
-- **F — Giro guidato** (at the owner's go, before the commit, windows opened by the tour script; one item per
-  message; nothing dictated):
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»; Firestore cut as said above):
   1. Dispensa without network at 390 px: the ochre banner, its words, «Riprova» reachable with a thumb. Bug:
      empty-state illustration, red tone, cut text.
-  2. Same banner in dark theme (the tour script passes 24's `localStorage: { theme: 'dark' }`, the key
-     `next-themes` reads). Bug: low contrast.
+  2. Same banner in dark theme (`tema: "dark"`). Bug: low contrast.
   3. Startup without network (full page): «Senza connessione non vedo il tuo ricettario», «Riprova» and
      «Esci». Bug: blank page or login form.
   4. Cottura without network: banner above the setup, «Avvia» visibly disabled with «Controllo se hai già una
      cottura aperta…». Bug: «Avvia» looks tappable.
   5. «Aggiungi alla dispensa» with the network back: rows show «aggiorna la scorta». Bug: «Nuovo prodotto»
      for «burro pellicano».
-  Not covered by the tour: a declared offline on a real phone (rollout step), the `online` auto-retry (Jest),
+  Not covered by the captures: a declared offline on a real phone (rollout step), the `online` auto-retry (Jest),
   the planner arrows (Jest).
-- **G — Ripristino**: windows closed with `--chiudi`, collaudo count zero, fixtures removed, both scratch
-  scripts deleted, outcome recorded in `doc/guide/guided-testing.md`, in the CLAUDE.md «Recent Changes»
+- **G — Ripristino**: collaudo count zero, fixtures removed, the scratch
+  script deleted, outcome recorded in `doc/guide/guided-testing.md`, in the CLAUDE.md «Recent Changes»
   entry (it replaces the previous one) and as one «Guided tests closed» line (the oldest of the 8 goes).
 
 ---
@@ -1205,7 +1200,7 @@ Throwaway `e2e/scratch/offline-letture-tour.mjs` calls `openTourWindows` with `a
 | CLAUDE.md | Outside the two capped blocks: «Firebase» + one bullet «Reads go only through `readQuery`/`readDoc` (`lib/firebase/server-read.ts`): a server answer or an error, never the cache; a Jest scan fails on any other `getDocs`/`getDoc`» (+175); «React Query» + one bullet «Screens take their state from `queryView()` (loading/offline/error/ready), never "empty" from `isLoading`; unread data renders `QueryStateBanner` with Riprova, never an empty state» (+183). The startup `authError` detail lives in AGENTS.md (row below), not here. «Recent Changes»: this session's entry REPLACES the previous one (one entry kept; ≈ 600 characters: read door, `queryView`, `QueryStateBanner`, startup banner, measured slow-network time). «Guided tests closed»: one line in (≈ +100), the oldest of the 8 lines out. | +358 outside the two blocks |
 | AGENTS.md | (1) Row `:56` «React Query + user null» rewritten in its slot (no earlier spec rewrites it; spec 31 starts from this text), final row: «\| React Query + user null \| Query runs before auth is ready; a disabled query shown as "no data" \| Always add `enabled: !!user` (and `!!recipeId` where needed), and pass the same `enabled` to `queryView()`: a disabled query is `'loading'`, never an empty state \|» (+138). (2) Starting from the text specs 08 and 12 leave (08 creates the row; 12 adds «, and can be older than the plan» to the gotcha cell, «, or «Ricetta eliminata» on a recipe saved a moment ago or on another device» to the problem cell and «; never judge a recipe deleted from its absence: `useRecipeLookup` reads that id on its own» to the fix cell): the row «`useRecipes()` returns `[]` while loading or failed» is rewritten in its slot — gotcha: «Not read ≠ empty: `useRecipes()` returns `[]` while loading, failed or paused, and can be older than the plan»; problem: «On a weak network an empty pantry, «Nessun piano per questa settimana», «Ricetta non trovata», an empty cookbook → an empty plan saved, duplicate pantry entries, or «Ricetta eliminata» on a recipe saved a moment ago or on another device; `getDocs` resolves the memory cache once the SDK is Offline, `isLoading` is false while a query is paused»; fix: «Read only through `readQuery`/`readDoc` (`lib/firebase/server-read.ts`, guarded by `read-gate.test.ts`), derive screen state with `queryView()` (`useRecipes().error` and 08's `getRecipesAvailability()` cover offline), render `QueryStateBanner` (offline ochre, error rust, Riprova); an unreadable profile at startup sets `authError` (shell banner with Riprova/Esci), never a redirect; never judge a recipe deleted from its absence: `useRecipeLookup` reads that id on its own». This is the one network row of the file: spec 28 places its write row next to it (+547 over the row 12 leaves). (3) § 3 React Query Patterns snippet (`:197-201`, no earlier spec rewrites it) rewritten: the `useQuery` line is assigned to `q`, followed by «// ✅ What the screen shows: loading/offline/error/ready, never "empty" from isLoading» and `const status = queryView({ status: q.status, fetchStatus: q.fetchStatus, data: q.data, error: q.error, enabled: !!user });` (+219). (4) § 6 «Delight shared states», the `StatusBanner` bullet (`:315`, no earlier spec rewrites it) rewritten: «`StatusBanner` for inline info/success/warning/error; `QueryStateBanner` (built on it) for data that could not be read: offline ochre, error rust, always Riprova» (+109). | +1,013 |
 | doc/guide/pantry-matching.md | Starting from the text specs 06, 07, 10, 15, 16 and 18-25 leave. «Philosophy» (`:32-37`; specs 16, 18 and 20 cite it, none rewrites it): + «The safe failure holds only on a pantry read from the server: the batch rows wait for that read, and «Termina cottura» stops with nothing written when it cannot re-read the pantry» (21's «End-of-cooking deduction» text already says the same for the finish). «Checked items → pantry» intro paragraph (`:110-111`; 21 and 23 rewrite only the bullets below it): + «Rows are built once per opening, when the pantry and the department overrides are read, and cleared on close». | +290 |
-| doc/guide/guided-testing.md | «Traps» (new entry: no existing trap covers it): lie-fi = `cutFirestore` on the emulator host, not `context.setOffline` (it also cuts the app server), and the SDK backoff with the delay measured in phase C step 7. «The guided tour's windows»: the `afterOpen` option, in the paragraph 01 writes on `prepareContext`. «Closed guided tests»: the record of this guided test. | +1,500 |
+| doc/guide/guided-testing.md | «Traps» (new entry: no existing trap covers it): lie-fi = `cutFirestore` on the emulator host, not `context.setOffline` (it also cuts the app server), and the SDK backoff with the delay measured in phase C step 7. «Closed guided tests»: the record of this verification. | +1,500 |
 | WORKFLOW.md § 3 | `Browser tests:` line re-measured on the whole run. | ±20 |
 | README.md | `:534` «Offline support» removed (no earlier spec touches `:530-536`; 34 handles `:532-533`). | −20 |
 | DESIGN.md | § 5 Components (`:162`, no earlier spec edits it): + «Read-failure banner (`QueryStateBanner`): warning + WifiOff without network, danger + AlertTriangle for other read errors, always Riprova; unread data never renders an empty state». | +230 |
@@ -1250,11 +1245,8 @@ Created (identical names in later specs):
 - `type ShoppingPlanState = 'loading'|'offline'|'error'|'none'|'ready'`; `UseShoppingListReturn` + `planState: ShoppingPlanState; adHocState: QueryView` (`hasPlan = planState === 'ready'`; 06's `planError`/`adHocError` derived) — `src/lib/hooks/useShoppingList.ts`.
 - `useRecipes()` + `status: QueryView` — `src/lib/hooks/useRecipes.ts`; `useCategories()` + `status: QueryView` — `src/lib/hooks/useCategories.ts`.
 - `cutFirestore(page: Page): Promise<() => Promise<void>>` — `e2e/support/backend.ts`.
-- `openTourWindows(options: { email: string; password: string; windows: { url: string; title?: string }[]; base?: string; minutes?: number; width?: number; height?: number; prepareContext?: (context: BrowserContext) => Promise<void>; afterSignIn?: (page: Page) => Promise<void>; localStorage?: Record<string, string>; afterOpen?: (page: Page, index: number) => Promise<void> }): Promise<string>` — `scripts/collaudo-finestre.mjs` (`afterOpen` is new here; `prepareContext` is 01's, `afterSignIn` 13's, `localStorage` 24's; `Page`, `BrowserContext` from `@playwright/test`).
 
 Used:
-- 01, 13, 24: `openTourWindows` with their options `prepareContext`, `afterSignIn`, `localStorage`
-  (`scripts/collaudo-finestre.mjs`; the tour uses 24's `localStorage` for the dark theme).
 - 06: `UseShoppingListReturn` (`planError`, `adHocError`, `retry`), the «no data → no write» rule,
   `shoppingListBlocks(planError: boolean, adHocError: boolean, adHocGroupCount: number): ShoppingListBlocks`
   (`src/lib/utils/shopping-state.ts`, kept as the page's rule) and `ShoppingListContent`'s `canAddCustom`, `seedAdHocGroups`.
@@ -1263,7 +1255,7 @@ Used:
 - 12: `getRecipe` (null on permission-denied), `RecipeNotFound`, `getCookingSessionIdsForRecipe`, `seedCookingSession`, and its AGENTS.md
   row additions naming `useRecipeLookup` (kept in § 9's rewrite).
 - 13: `seedFirstAccess`, `resolveFirstAccessProfile`, `PendingSignUp`, the generation guard; E2E helpers
-  `newAccountCredentials`, `registerThroughForm`, `uidOfEmail`, `readStatusAs` (guided phases D and E).
+  `newAccountCredentials`, `registerThroughForm`, `uidOfEmail`, `readStatusAs` (phases D and E).
 - 15: `ricette/[id]/edit/page.test.tsx`.
 - 17: `useCategories` and its test.
 - 21: `handleFinishCooking`'s fresh pantry `fetchQuery`, `finishCookingErrorMessage`, `isCookingSessionOpen`,
@@ -1309,7 +1301,7 @@ Files touched:
   `src/app/(dashboard)/dispensa/page.tsx`, `src/app/(dashboard)/lista-spesa/page.tsx`,
   `src/app/(dashboard)/pianificatore/page.tsx`, `src/app/(dashboard)/ricette/page.tsx`,
   `src/app/(dashboard)/ricette/[id]/page.tsx`, `src/app/(dashboard)/ricette/[id]/edit/page.tsx`,
-  `src/app/(dashboard)/ricette/[id]/cooking/page.tsx`, `e2e/support/backend.ts`, `scripts/collaudo-finestre.mjs`.
+  `src/app/(dashboard)/ricette/[id]/cooking/page.tsx`, `e2e/support/backend.ts`.
 - Changed (tests of earlier specs): `src/lib/context/auth-context.test.tsx` (13),
   `src/lib/hooks/useShoppingList.test.tsx` (06), `src/lib/hooks/useCategories.test.tsx` (17),
   `src/components/shopping-list/AddCheckedToPantrySheet.test.tsx` (21), `src/app/(dashboard)/dispensa/page.test.tsx`
@@ -1333,57 +1325,14 @@ Files touched:
 - Medium is enough: every choice is fixed here, the pure code is written and run, and every criterion closes
   on a test.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/27-offline-certified-reads.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/27-offline-certified-reads.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/27-offline-certified-reads.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 27 nella tabella dell'indice passano a «implemented <data>»
-```

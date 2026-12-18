@@ -3,7 +3,7 @@
 > **Status**: Phase 1 MVP - Production Ready | **Updated**: 2026-12-10
 
 > Read [WORKFLOW.md](WORKFLOW.md) before starting: session rules (branch,
-> commit, language) and the guided testing protocol.
+> commit, language) and the verification every change goes through.
 
 > **Language**: documentation (this file, AGENTS.md, WORKFLOW.md, `doc/guide/`)
 > stays in English, like code, identifiers and comments. Italian is for the
@@ -16,7 +16,8 @@
 | [AGENTS.md](AGENTS.md) | Debug-heavy gotchas and implementation patterns |
 | [doc/guide/pantry-matching.md](doc/guide/pantry-matching.md) | Domain guide: ingredient ↔ pantry engine, shopping list / pantry / cooking integration |
 | [doc/guide/dipendenze.md](doc/guide/dipendenze.md) | Audit record: open advisories with the owner's decision, how an upgrade is done |
-| [doc/guide/guided-testing.md](doc/guide/guided-testing.md) | Browser suite, guided-test tooling and traps, full record of every closed guided test |
+| [doc/guide/guided-testing.md](doc/guide/guided-testing.md) | Browser suite, verification tooling and traps, full record of every closed verification («guided test» is its older name) |
+| [doc/evoluzioni/00-INDICE.md](doc/evoluzioni/00-INDICE.md) | Live spec series from the 2026-12-10 audit: decisions, shared contracts, order and state; one spec per session, `/implementa <spec>` |
 | [DESIGN.md](DESIGN.md) | Visual design system spec (tokens, components, do's/don'ts); sidecar `.impeccable/design.json` |
 | [README.md](README.md) | User-facing setup and product overview |
 | [Draft Release Temp.md](Draft Release Temp.md) | User-facing release notes draft |
@@ -217,22 +218,22 @@ Notes:
 | `npm audit fix` | Apply safe dependency fixes |
 | `docker compose --env-file .env.local up --build` | Build and run self-hosted app |
 | `firebase deploy --only firestore` | Deploy rules and indexes |
-| `npm run emulators` | Start Firebase Auth/Firestore/Storage emulators for guided testing |
+| `npm run emulators` | Start Firebase Auth/Firestore/Storage emulators for a verification |
 | `npm run test:e2e` | Tracked browser suite on a production build, emulators started and stopped by the runner (`-- --dev <file>` for one area on `next dev`) |
-| `node scripts/collaudo-finestre.mjs --email=… --password=… --url=/path` | Guided tour: visible windows already signed in, closing by themselves (`--chiudi` closes them) |
-| `node e2e/mirror-dump.mjs` | Guided testing: READ-ONLY dump of the personal account from production into `e2e/scratch/mirror/` (gitignored) — see WORKFLOW.md "Mirroring the real account" |
-| `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node e2e/mirror-load.mjs` | Guided testing: load that dump into the emulators (same uid, local throwaway password) |
+| `node scripts/collaudo-finestre.mjs --email=… --password=… --url=/path` | A live window, when the owner asks to see a page: visible, already signed in, closing by itself (`--chiudi` closes them) |
+| `node e2e/mirror-dump.mjs` | Verification: READ-ONLY dump of the personal account from production into `e2e/scratch/mirror/` (gitignored) — see WORKFLOW.md "Mirroring the real account" |
+| `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node e2e/mirror-load.mjs` | Verification: load that dump into the emulators (same uid, local throwaway password) |
 
 ---
 
 ## Guided testing tooling
 
-Tooling, traps and the full record of every closed guided test live in [doc/guide/guided-testing.md](doc/guide/guided-testing.md); the protocol is in [WORKFLOW.md](WORKFLOW.md) § 2, this repo's commands in § 3. What to know before touching anything:
+Tooling, traps and the full record of every closed verification live in [doc/guide/guided-testing.md](doc/guide/guided-testing.md); the protocol is in [WORKFLOW.md](WORKFLOW.md) § 2, this repo's commands in § 3. What to know before touching anything:
 
 - **Tracked browser suite**: `npm run test:e2e` (`e2e/run.mjs`) starts the Firebase emulators on a demo project and the app on a production build, with a fake environment — it never reads `.env.local`, production or Anthropic. `-- --dev <file>` runs one area on `next dev`. One worker, one throwaway user per spec file
 - **`e2e/support/backend.ts`** is the only door to the backend (its literals live in `e2e/support/demo-project.mjs`, read by `e2e/run.mjs` too): users, seeds, sign-in, ID tokens, the owner/intruder read through the rules. A spec asserts on Firestore or on an HTTP status, never on page appearance alone
-- **`scripts/collaudo-finestre.mjs`** opens the guided tour's windows already signed in and closes them by itself; never dictate clicks or credentials to the user
-- **`e2e/scratch/`** (gitignored) holds one guided test's throwaway scripts, deleted when it closes; the suite ignores it unless `PLAYWRIGHT_BASE_URL` or `E2E_SCRATCH=1` is set
+- **The before and the after** of a change are captured by the `collaudo` skill on the dev server and the emulators (WORKFLOW.md § 3). **`scripts/collaudo-finestre.mjs`** opens a live window, already signed in and closing by itself, only when the owner asks to see a page; never dictate clicks or credentials to the user
+- **`e2e/scratch/`** (gitignored) holds one verification's throwaway scripts, deleted when it closes; the suite ignores it unless `PLAYWRIGHT_BASE_URL` or `E2E_SCRATCH=1` is set
 - Emulator wiring: client opt-in with `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true`; the Admin SDK follows `FIRESTORE_EMULATOR_HOST` / `FIREBASE_AUTH_EMULATOR_HOST` by itself
 
 Guided tests closed (one line each; the full record is in the guide):

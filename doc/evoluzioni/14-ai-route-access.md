@@ -19,7 +19,7 @@ Starting point: 01-04 have landed. The three recipe routes answer NDJSON through
 | G1-security-api-8 | `suggest-category/route.ts` :130-144, `createCategorizationPrompt` :36-48; `estimate-calories/route.ts` :151-159, :41-48; `src/lib/utils/validation.ts:1-9` | Presence checks, not type checks: `{ recipeTitle: 'x', ingredients: 'pomodoro' }` passes `!ingredients` (:133) and throws at `ingredients.join` (:48) → 500; `ingredients: [null]` throws at `ingredient.quantity` (estimate :47) → 500; a non-JSON body throws in `request.json()` → 500 on the five JSON routes. `RecipeSchema` (`validation.ts:3`) is imported by nothing. | low |
 | G1-security-api-9 | catches: chat :424, extract :297, format :237, suggest :203, estimate :223, reorganize :276 | `details: error.message` returns Anthropic's error body to the caller. **Closed by 03** (AC10); this spec locks it with the guard test (§ 6). | low |
 | G1-security-api-10 | `next.config.js:1-21` | No `headers()`, no `src/middleware.ts`/`src/proxy.ts`; `vercel.json:1-7` has build commands only. No response carries `frame-ancestors`/`X-Frame-Options`, `nosniff` or `Referrer-Policy`: the signed-in app can be framed (clickjacking needs several guided clicks, then `ConfirmDialog`). `SETUP.md:1316-1346` recommends these headers (plus the deprecated `X-XSS-Protection`) and they were never applied. | low |
-| G1-known-items-17 | `.dockerignore:1-24` | Excludes `docs` (:21, does not exist) instead of `doc`; does not exclude `e2e/` (with `e2e/scratch/mirror/`, the personal dump, during a guided test), `.next-e2e`, `.claude`, `test-results`, `.swc`, `tsconfig.tsbuildinfo`, `firestore-debug.log`, `SESSION_NOTES.md`. `Dockerfile:24` `COPY . .` puts them in the builder layer and the local build cache (not in the final image, `Dockerfile:36-38`). | low |
+| G1-known-items-17 | `.dockerignore:1-24` | Excludes `docs` (:21, does not exist) instead of `doc`; does not exclude `e2e/` (with `e2e/scratch/mirror/`, the personal dump, during a verification), `.next-e2e`, `.claude`, `test-results`, `.swc`, `tsconfig.tsbuildinfo`, `firestore-debug.log`, `SESSION_NOTES.md`. `Dockerfile:24` `COPY . .` puts them in the builder layer and the local build cache (not in the final image, `Dockerfile:36-38`). | low |
 | G1-ai-extract-format-17 | `format-recipe/route.ts` POST :163-172; `recipe-text-input.tsx:20`, :53-63 | No maximum on free text: the server checks only the minimum (20, :167), the textarea has no limit and its minimum is 50 (:20). A pasted cookbook goes whole to Anthropic; an over-context text ends in the catch as a generic 500. (The truncated-output half is 01's.) | low |
 | G2-g2-setup-guide-deploy-3 | `require-user.ts` :40-55; `src/lib/firebase/admin.ts:109-111` | One `try` covers `verifyFirebaseIdToken`, which calls `getFirebaseAdminApp()` (:110); missing or malformed credentials throw at `admin.ts:46`, `:63`, `:26` or in `cert()` (:102) and come back as 401 «Token di autenticazione non valido» (:51-52). A deploy error reads as a user error (`README.md:1925-1941` documents the symptom). | low |
 | G2-g2-setup-guide-deploy-6 | `admin.ts` `getFirebaseAdminCredential` :39-73, `getFirebaseAdminApp` :82-107 | The only server use of firebase-admin is `verifyIdToken` without `checkRevoked` (:111, called only from `require-user.ts:41`). firebase-admin 14.5.1 needs only a project id for it (`node_modules/firebase-admin/lib/auth/base-auth.js:116-125`, `token-verifier.js:154-159`; the emulator branch already does it, `admin.ts:92-97`), yet production requires `cert()` with a private key (:100-104) that bypasses every Firestore rule. | low |
@@ -36,13 +36,13 @@ The AI routes answer only signed-in, listed, non-demo accounts; they read a boun
 - **AC2** No bearer → 401 «Autenticazione richiesta»; a token that does not verify (expired, foreign project, bad signature, Google's keys not downloadable) → 401 «Token di autenticazione non valido», with firebase-admin's `code` and `message` in the server log and never the token; the Admin app cannot start → 500 with `AI_CONFIG_ERROR`, never 401, cause only in the log. Proof: Jest `require-user.test.ts`; E2E `ai-routes.spec.ts` (401 pairs, kept).
 - **AC3** The demo account (`TEST_ACCOUNT_EMAIL`) gets 403 «L'assistente AI non è disponibile sull'account di prova.» on every route, even with its uid listed. Proof: Jest `require-user.test.ts`; E2E «should refuse the demo account even when its uid is listed».
 - **AC4** With `AI_ALLOWED_UIDS` set, a listed uid passes and an unlisted one gets 403 «Questo account non è abilitato all'assistente AI.», same body. Proof: E2E pair on `/api/suggest-category` (listed → 200 through 03's fake, unlisted → 403); Jest `ai-access.test.ts`.
-- **AC5** `AI_ALLOWED_UIDS` unset, empty or only separators → every verified account passes (D47), one `console.warn` per server instance. `*` → everyone. Proof: Jest `ai-access.test.ts`, `require-user.test.ts`; guided phase A.
+- **AC5** `AI_ALLOWED_UIDS` unset, empty or only separators → every verified account passes (D47), one `console.warn` per server instance. `*` → everyone. Proof: Jest `ai-access.test.ts`, `require-user.test.ts`; phase A.
 - **AC6** The server verifies ID tokens with the project id only: `admin.ts` reads `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and no `FIREBASE_ADMIN_*`, never calls `cert(`. Proof: Jest `admin.test.ts` (static + real firebase-admin rejecting a malformed token with no credential); E2E suite green with `FIREBASE_ADMIN_PROJECT_ID` removed from `e2e/run.mjs`; rollout step 2 (owner, production).
 - **AC7** A body over its ceiling → 413 with `AI_TOO_LARGE_ERROR` before parsing. Up to `AI_BODY_DRAIN_MAX_BYTES` (8 MiB) past the ceiling the rest is read and discarded (nothing kept) so the client finishes writing and reads the 413; beyond that margin a declared `Content-Length` is refused unread and a chunked body is cancelled. Proof: Jest `request-body.test.ts`; E2E «should answer 413 to a body over the ceiling before parsing it».
 - **AC8** A malformed body → 400 with an Italian `error`: not JSON, wrong types (suggest `ingredients: 'pomodoro'`, estimate `ingredients: [null]`), chat history with `role: 'system'` or array `content`. Never a 500. Proof: Jest `ai-input-schemas.test.ts`; E2E «should answer 400 to malformed bodies».
-- **AC9** «Testo libero»: trimmed text 50…30,000 characters on both sides; 30,001 → 400 «Testo troppo lungo: al massimo 30.000 caratteri. Incolla una ricetta alla volta.»; the textarea shows `N / 30.000` and disables «Formatta con AI» over the limit. Proof: Jest schemas + `recipe-text-input.test.tsx`; E2E 30,001 → 400; tour item 1.
+- **AC9** «Testo libero»: trimmed text 50…30,000 characters on both sides; 30,001 → 400 «Testo troppo lungo: al massimo 30.000 caratteri. Incolla una ricetta alla volta.»; the textarea shows `N / 30.000` and disables «Formatta con AI» over the limit. Proof: Jest schemas + `recipe-text-input.test.tsx`; E2E 30,001 → 400; phase F item 1.
 - **AC10** Chat: `message` ≤ 30,000 (`beginChatTurn` refuses a longer draft, so neither «Invia» nor Enter sends it; the field shows a hint); history ≤ 200 entries, user turn ≤ 40,000, assistant turn ≤ `CHAT_MAX_TOKENS × 4`; a long conversation is windowed by `buildChatMessages`, never refused for count ≤ 200; `existingRecipes` typed; `images` still validated by `buildImageBlocks`. A conversation at the 200-entry cap with realistic turns, three photos and the full cookbook stays under the 4.5 MiB ceiling (measured: 100 exchanges with 10.4 KB assistant turns + 3 MiB of photos + 200 cookbook entries ≈ 4.37 MB of 4,718,592 bytes). Proof: Jest schemas; Jest `ai-assistant-state.test.ts` and `recipe-chat-input.test.tsx` (04's files); Jest chat route test (02's) «60-entry history accepted».
-- **AC11** Data the client sends from stored documents never earns a 400 for its size: family member labels, notes, member count, category names and category count over their bounds are clipped; the family profile is not validated at all when `useFamilyContext !== true` (the route does not read it then). The owner's mirrored account produces 200 on chat, format, suggest and estimate. Proof: Jest `ai-input-schemas.test.ts` (test 11, test 6); guided phase A.
+- **AC11** Data the client sends from stored documents never earns a 400 for its size: family member labels, notes, member count, category names and category count over their bounds are clipped; the family profile is not validated at all when `useFamilyContext !== true` (the route does not read it then). The owner's mirrored account produces 200 on chat, format, suggest and estimate. Proof: Jest `ai-input-schemas.test.ts` (test 11, test 6); phase A.
 - **AC12** `test@test.com` appears in the non-test `.ts`/`.tsx` files of `src/` only in `src/lib/utils/constants.ts`; tests import `TEST_ACCOUNT_EMAIL`. Proof: guard test.
 - **AC13** Every page and API response carries `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`; `/api/*` also `Cache-Control: no-store`. Proof: Jest `src/app/deploy-config.test.ts`; E2E «should send the security headers».
 - **AC14** `.dockerignore` excludes `doc`, `e2e`, `.next-e2e`, `.claude`, `test-results`, `SESSION_NOTES.md`, `.swc`, `*.tsbuildinfo`, `firestore-debug.log`, and no longer lists `docs`. Proof: Jest `deploy-config.test.ts`; `npx next build --webpack` green.
@@ -68,7 +68,7 @@ Adopted here, reversible:
 1. **Allowlist on uids, not emails** — sign-up does not verify the address (`auth-context.tsx:131-133`); a uid only comes from a token Firebase signed.
 2. **Demo account checked before the list** — listing its uid by mistake does not open the AI to it.
 3. **List syntax**: separators are commas, spaces and new lines; `*` = everyone; a value with no uid counts as unset (D47 reads «vuoto»).
-4. **No emulator special case** — with D47 the open default already keeps the suite and the guided tests working; `isEmulatorEnv` disappears (`admin.ts:78-80`). Reason: one rule everywhere.
+4. **No emulator special case** — with D47 the open default already keeps the suite and the verifications working; `isEmulatorEnv` disappears (`admin.ts:78-80`). Reason: one rule everywhere.
 5. **Project id from `NEXT_PUBLIC_FIREBASE_PROJECT_ID` only**, read literally so Next inlines it at build (a Docker image run without runtime env still has it); `FIREBASE_ADMIN_PROJECT_ID` leaves the app code (the mirror tool keeps reading it from `.env.local`).
 6. **Composition of helpers** (`requireAiUser` + `readJsonBody`/`readFormDataBody`), no `defineAiRoute` wrapper: compatible with 02's `aiStreamResponse`.
 7. **Byte ceilings**: 1 MiB for JSON routes; 4.5 MiB (Vercel's own) for chat and extract, so Docker behaves like Vercel. The 4.4 MiB per-file PDF check stays (400, its message). **Drain margin** `AI_BODY_DRAIN_MAX_BYTES = 8 MiB`: past the ceiling the reader keeps reading and discarding up to that margin before answering 413. Reason: a server that answers while the client is still writing can reset the connection, and the client then sees a network error instead of the message; draining makes the 413 readable for every oversized body the app can produce, while memory stays bounded by the ceiling. Beyond the margin (only a hand-made request) the stream is cancelled.
@@ -770,9 +770,9 @@ const SECURITY_HEADERS = [
 - **An answer sent while the client still writes can reach it as a connection reset.** Here this means the reader drains an oversized body up to `AI_BODY_DRAIN_MAX_BYTES` before answering, and E2E test 38 stays inside that margin.
 - **Next segment config is static** (03). Here this means `maxDuration = 300` stays a literal; the guard test does not touch it.
 - **Never persist `undefined`** (CLAUDE.md). Here this means nothing: no write is added.
-- **Personal data never leaves the scratch** (WORKFLOW § 3). Here this means the guided phase A prints only pass/fail counts on the mirrored account, never names, notes or uids; `.dockerignore` now keeps `e2e/scratch/mirror/` out of the Docker context.
+- **Personal data never leaves the scratch** (WORKFLOW § 3). Here this means phase A prints only pass/fail counts on the mirrored account, never names, notes or uids; `.dockerignore` now keeps `e2e/scratch/mirror/` out of the Docker context.
 - **A negative test alone never proves a guard** (WORKFLOW § 2). Here this means every 403 test has its positive twin with the same body (listed uid → 200).
-- **Fake Anthropic only in `e2e/run.mjs`** (03). Here this means the guided test sets `ANTHROPIC_BASE_URL` on its own `next dev`, never in `.env.local`.
+- **Fake Anthropic only in `e2e/run.mjs`** (03). Here this means the verification sets `ANTHROPIC_BASE_URL` on its own `next dev`, never in `.env.local`.
 - **Touch-primary** (CLAUDE.md). Here this means the over-limit hint is text below the field, never a tooltip.
 - **Destructive colour only as a signal** (DESIGN.md:113). Here this means `text-destructive` only for the over-limit state.
 
@@ -918,20 +918,20 @@ The configuration 500 is unit-only: the suite cannot run a server without a proj
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
-Setup (assistant, throwaway script in `e2e/scratch/`, deleted in G): emulators; mirror of the real account (`node e2e/mirror-dump.mjs`, then `mirror-load.mjs`) with the key `.env.local` holds today (before the release it is also Vercel's; rollout step 4 replaces it with a computer-only key, so the mirror keeps working after step 6 revokes the old one); 03's fake Anthropic started by the script; `next dev` with `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true`, `ANTHROPIC_BASE_URL` on the fake, emulator hosts set. Invented fixtures: `ornitorinco-ammesso@example.test` (recipe «Torta ornitorinco», 4 servings, 6 ingredients, flat), `fenicottero-escluso@example.test` (recipe «Zuppa fenicottero», 4 servings), `test@test.com` (emulator only, recipe «Pane demo»). Windows opened by the assistant with `node scripts/collaudo-finestre.mjs --email=… --password=… --url=…`; credentials stay in the script.
+Setup (assistant, throwaway script in `e2e/scratch/`, deleted in G): emulators; mirror of the real account (`node e2e/mirror-dump.mjs`, then `mirror-load.mjs`) with the key `.env.local` holds today (before the release it is also Vercel's; rollout step 4 replaces it with a computer-only key, so the mirror keeps working after step 6 revokes the old one); 03's fake Anthropic started by the script; `next dev` with `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true`, `ANTHROPIC_BASE_URL` on the fake, emulator hosts set. Invented fixtures: `ornitorinco-ammesso@example.test` (recipe «Torta ornitorinco», 4 servings, 6 ingredients, flat), `fenicottero-escluso@example.test` (recipe «Zuppa fenicottero», 4 servings), `test@test.com` (emulator only, recipe «Pane demo»). Phase F is captured by the `collaudo` skill (`WORKFLOW.md` § 3).
 
 - **A — Invarianza** (no `AI_ALLOWED_UIDS`). Expected before running: the mirrored account, signed in through the real form, gets 200 on chat (family context on, a message with «fenicottero»), «Testo libero» (60-character text with family context), «Stima valori nutrizionali» on one of its recipes, and the suggest call of the preview; the script prints only «4/4 200». The same four calls repeated with the family context off print «4/4 200». The server log shows the `AI_ALLOWED_UIDS is not set` warning once. Proves AC5 and AC11 (the clipping of over-long stored values is proved by Jest test 11: the mirror has one family profile, the owner's).
 - **B — Cambio di contesto**. Restart `next dev` with `AI_ALLOWED_UIDS=<uid of ornitorinco-ammesso>`. Expected: no warning; «ornitorinco-ammesso» estimates «Torta ornitorinco» → 200, Firestore `recipes/<id>.caloriesPerServing` written.
 - **C — Comportamento nuovo**. Expected: «fenicottero-escluso» on «Zuppa fenicottero» → «Stima valori nutrizionali» answers 403, toast «Questo account non è abilitato all'assistente AI.», Firestore field still absent; the demo account → 403 with «…sull'account di prova.»; «Testo libero» with 30,001 characters → button disabled, counter red.
 - **D — Sotto la UI**. Expected: direct calls with each token: unlisted → 403; listed with a 1 MiB + 1 body → 413; listed with `ingredients: 'pomodoro'` → 400 Italian; no body contains `details`; `GET /login` has the four headers.
 - **E — Casi negativi**. Direct calls to `/api/estimate-calories`, one body, five identities. Expected: no bearer → 401 «Autenticazione richiesta»; a bearer that is not a token → 401 «Token di autenticazione non valido»; «fenicottero-escluso» → 403; the demo account with its uid added to `AI_ALLOWED_UIDS` for this phase → 403 with the demo message; «ornitorinco-ammesso» → 200 (the control, same body). After the four refusals the Admin read finds `caloriesPerServing` still absent on «Zuppa fenicottero» and «Pane demo», and no response body carries `details`.
-- **F — Giro guidato** (owner, at the go; ≤ 5 items, one window at a time, 390 × 844 for the phone items):
-  1. «Testo libero» as «ornitorinco-ammesso»: paste the prepared 30,500-character text (the script copies it to the clipboard) — the counter turns red with «Testo troppo lungo», the button greys out; bug: silent truncation or an enabled button.
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»; ≤ 5 items, each signed in as the user it names, 390 × 844 for the phone items):
+  1. «Testo libero» as «ornitorinco-ammesso»: the steps write the prepared 30,500-character text — the counter turns red with «Testo troppo lungo», the button greys out; bug: silent truncation or an enabled button.
   2. Recipe «Zuppa fenicottero» as «fenicottero-escluso», «Stima valori nutrizionali» — the toast says the account is not enabled; bug: «Ingredienti troppo vaghi» or a generic error.
-  3. Chat as «ornitorinco-ammesso» with a 30,001-character message pasted — hint under the field, send disabled, Enter does nothing; bug: the message leaves.
-  Not covered by the tour: the production signature path (rollout step 2), Docker.
+  3. Chat as «ornitorinco-ammesso» with a 30,001-character message written in the field — hint under the field, send disabled, Enter does nothing; bug: the message leaves.
+  Not covered by the captures: the production signature path (rollout step 2), Docker.
 - **G — Ripristino**. Stop `next dev`, the fake and the emulators by their roots; `node ~/.claude/processi-collaudo.mjs` → zero; delete `e2e/scratch/` scripts and `e2e/scratch/mirror/`; record the outcome in `doc/guide/guided-testing.md` and one line in CLAUDE.md «Guided tests closed» (the block's oldest line leaves it, § 9).
 
 ---
@@ -941,10 +941,10 @@ Setup (assistant, throwaway script in `e2e/scratch/`, deleted in G): emulators; 
 No Firestore rules or indexes. One deploy; the code is safe before any env change (D47: unset list = open; the `FIREBASE_ADMIN_*` variables are simply ignored).
 
 Owner steps, in order (one per line, expected outcome):
-1. Before merge: nothing. The guided test (with the mirror, which still uses the local key) is done.
+1. Before merge: nothing. The verification (with the mirror, which still uses the local key) is done.
 2. After the deploy, sign in on the production app and press «Stima valori nutrizionali» on a recipe without kcal → the kcal toast appears. Proves the project-id-only verification against Google's real keys.
 3. Vercel → Project → Settings → Environment Variables → add `AI_ALLOWED_UIDS` (Production and Preview) = the family's uids, comma-separated (Firebase console → Authentication → Users → «User UID» column); then Deployments → Redeploy → each family member still uses the AI; Vercel logs no longer show `[ai-access] AI_ALLOWED_UIDS is not set`. If every member instead gets «Token di autenticazione non valido» and the log line reads `incorrect "aud"`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` names another project: fix it and redeploy.
-4. New key for your computer only (D64): Firebase console → Project settings → Service accounts → «Generate new private key» → a JSON file downloads; in `.env.local` replace the old key's values with the new one in the form the file already uses (`FIREBASE_ADMIN_CREDENTIALS_BASE64` = the file in base64, in PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes('<file>.json'))`; or `FIREBASE_ADMIN_PROJECT_ID`/`FIREBASE_ADMIN_CLIENT_EMAIL`/`FIREBASE_ADMIN_PRIVATE_KEY` from the file's `project_id`/`client_email`/`private_key`), then delete the downloaded JSON → Google Cloud console → IAM & Admin → Service accounts → `firebase-adminsdk-…` → Keys lists one more key than before, created today; the next guided test's `node e2e/mirror-dump.mjs` completes with the new key.
+4. New key for your computer only (D64): Firebase console → Project settings → Service accounts → «Generate new private key» → a JSON file downloads; in `.env.local` replace the old key's values with the new one in the form the file already uses (`FIREBASE_ADMIN_CREDENTIALS_BASE64` = the file in base64, in PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes('<file>.json'))`; or `FIREBASE_ADMIN_PROJECT_ID`/`FIREBASE_ADMIN_CLIENT_EMAIL`/`FIREBASE_ADMIN_PRIVATE_KEY` from the file's `project_id`/`client_email`/`private_key`), then delete the downloaded JSON → Google Cloud console → IAM & Admin → Service accounts → `firebase-adminsdk-…` → Keys lists one more key than before, created today; the next verification's `node e2e/mirror-dump.mjs` completes with the new key.
 5. Vercel → Project → Settings → Environment Variables → delete `FIREBASE_ADMIN_CREDENTIALS_BASE64`, `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY` from every environment where they exist → Deployments → Redeploy → the list shows no `FIREBASE_ADMIN_*` variable and the new deployment is «Ready».
 6. Google Cloud console → IAM & Admin → Service accounts → `firebase-adminsdk-…` → Keys → delete every key created before today (Vercel's and the old `.env.local`'s) → the list shows only today's key.
 7. Sign in on the production app and press «Stima valori nutrizionali» on a recipe without kcal other than step 2's → the kcal toast appears: the AI answers with no Firebase key on Vercel and the old key revoked.
@@ -965,7 +965,7 @@ Net deltas per document (the session measures each file before and after).
   - Environment Variables: the four `FIREBASE_ADMIN_*` rows (285 characters) are replaced by two rows: «`AI_ALLOWED_UIDS` | Server only | uids allowed to use the AI routes (empty = every signed-in account)» and «`FIREBASE_ADMIN_*` | Owner's computer only | Firebase key of the mirror tool (`e2e/mirror-dump.mjs`); never on Vercel or Docker» (D64) (238). The three Notes bullets (211) become one: «The server verifies ID tokens with `NEXT_PUBLIC_FIREBASE_PROJECT_ID` alone: the app reads no Firebase key» (115).
   - New Critical Patterns group «AI route access», two bullets (437): «Every AI route: `startAiDeadline()` → `requireAiUser()` → `readJsonBody()`/`readFormDataBody()` with a schema of `lib/api/ai-input-schemas.ts` (input only); `ai-routes-guard.test.ts` enforces it» and «`AI_ALLOWED_UIDS` lists uids (empty = everyone, D47); the demo account always gets 403. The app holds no Firebase key: a server-side Firestore read or Auth admin call needs the owner's decision. Details: AGENTS.md §7». The detail (status codes, ceilings, drain margin, redeploy) lives in AGENTS.md §7.
   - «Recent Changes»: this spec's dated entry REPLACES the one in place (the block keeps one entry; the replaced one stays in `git log`). Entry (≈ 550): who may call the AI routes (`requireAiUser`, demo account refused, `AI_ALLOWED_UIDS`, empty = everyone); bounded typed bodies (413/400 in Italian, free text and chat message ≤ 30,000 with a counter); no Firebase key on the server, the Vercel key revoked, the mirror keeps a computer-only key (D64); anti-framing headers and a clean Docker context. Net = this entry's length minus the replaced entry's.
-  - «Guided tests closed»: this spec's line («AI route access»: A-E outcome on the mirror, tour F outcome; ≈ 130) is added and the oldest line the block holds at that point is removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). Net ≈ +40.
+  - «Guided tests closed»: this spec's line («AI route access»: A-E outcome on the mirror, phase F outcome; ≈ 130) is added and the oldest line the block holds at that point is removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). Net ≈ +40.
 - **AGENTS.md** — net ≈ +700:
   - Quick Reference row «Firebase Admin env» (:36) rewritten (175 → 227): symptom «AI routes: 500 for everyone, or 401 for everyone with `incorrect "aud"` in the log»; fix «The server reads only `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: 500 = missing, `aud` = another project; set it and redeploy».
   - Quick Reference row «Firebase Admin base64» (:37) removed (−191): its snake_case note moves to `doc/guide/guided-testing.md` «Production is read-only», the only place the mirror's key is used.
@@ -974,7 +974,7 @@ Net deltas per document (the session measures each file before and after).
 - **WORKFLOW.md § 3** — net ≈ +55:
   - :252-255 «The Admin SDK … no real service-account credentials required in that case» (267) → «The Admin SDK (`src/lib/firebase/admin.ts`) needs only the project id, here and in production; the emulator hosts `FIRESTORE_EMULATOR_HOST` / `FIREBASE_AUTH_EMULATOR_HOST` route verification to the Auth emulator by themselves» (232).
   - «Mirroring the real account», bullet :272-273 (D64): «loads `.env.local` by itself» → «loads `.env.local` by itself (the owner's computer-only Firebase key, `FIREBASE_ADMIN_*`, never on Vercel or Docker)» (+90).
-- **doc/guide/guided-testing.md** — net ≈ +1,900: :16-17 rewritten (same sense as WORKFLOW); :85-88 «Production is read-only»: names the mirror's variables (`FIREBASE_ADMIN_CREDENTIALS_BASE64`, or `FIREBASE_ADMIN_PROJECT_ID`/`FIREBASE_ADMIN_CLIENT_EMAIL`/`FIREBASE_ADMIN_PRIVATE_KEY`), the snake_case keys of the service-account JSON (from AGENTS.md :37), and that this key lives only in the owner's `.env.local`, is the mirror's only use, never goes to Vercel or Docker, and is replaced by generating a new key and deleting the old one in Google Cloud (D64); E2E notes on `createAiTestUser` and the runner's `AI_ALLOWED_UIDS`; the record of this guided test.
+- **doc/guide/guided-testing.md** — net ≈ +1,900: :16-17 rewritten (same sense as WORKFLOW); :85-88 «Production is read-only»: names the mirror's variables (`FIREBASE_ADMIN_CREDENTIALS_BASE64`, or `FIREBASE_ADMIN_PROJECT_ID`/`FIREBASE_ADMIN_CLIENT_EMAIL`/`FIREBASE_ADMIN_PRIVATE_KEY`), the snake_case keys of the service-account JSON (from AGENTS.md :37), and that this key lives only in the owner's `.env.local`, is the mirror's only use, never goes to Vercel or Docker, and is replaced by generating a new key and deleting the old one in Google Cloud (D64); E2E notes on `createAiTestUser` and the runner's `AI_ALLOWED_UIDS`; the record of this verification.
 - **README.md** — net ≈ −600: :259 setup comment («Edit .env.local with your Firebase config and Anthropic API key»); :456-457 Security Note (the server needs only `NEXT_PUBLIC_FIREBASE_PROJECT_ID` to verify tokens, no Admin credentials); :1201 Vercel step 3 (`NEXT_PUBLIC_FIREBASE_*`, `ANTHROPIC_API_KEY`, `AI_ALLOWED_UIDS`); env block :418-426 and table :443-447 (`FIREBASE_ADMIN_*` out, `AI_ALLOWED_UIDS` in, registrations flag scope «Client (UI only)»); :740 «rate-limited server-side» → «limited to the accounts in AI_ALLOWED_UIDS; request size capped»; :758 and :1578 rate-limiting lines rewritten; :1202-1208, :1272, :1296 Admin credentials removed; troubleshooting :1925-1941 replaced by «AI routes return 403» (list), «500 configuration» (project id missing) and «401 for everyone, `incorrect "aud"` in the log» (wrong project id).
 - **SETUP.md** — net ≈ −150: the «Optional Toggle» table of the Vercel variables (:390-392) gains a row «`AI_ALLOWED_UIDS` | Firebase uids, comma-separated | Accounts allowed to use the AI assistant; empty = every signed-in account»; «Critical Notes» (:400) gains «No Firebase private key goes on Vercel: the server verifies sign-ins with `NEXT_PUBLIC_FIREBASE_PROJECT_ID` alone» (D64); Appendix A table (:1386) gains the `AI_ALLOWED_UIDS` row with where to find the uids (Firebase Console → Authentication → Users → User UID); :882-883 and :1130-1133 say the flag hides the UI and point to the console's sign-up switch; :1316-1346 «Security Headers» → «already sent by `next.config.js`», `X-XSS-Protection` gone.
 - **.env.example**, **compose.yaml**: § 4.6.
@@ -1024,56 +1024,13 @@ Files touched: `src/lib/api/require-user.ts`, `src/lib/api/require-user.test.ts`
 
 Size **M**: four new small modules (already run), six routes edited to one shape, admin rewritten shorter, two textareas, headers and ignore file, one E2E file extended. **Opus 5.5 · medium**: security spec that creates contracts every present and future AI route must use (`requireAiUser`, `readJsonBody`, the schemas) and changes three fixed earlier in the planning session. High is not needed: the token path is pinned by a run against the real firebase-admin 14.5.1, the body reader and schemas by 26 prototype checks against the real zod and `next/server`, the chat-draft ceiling by 5 checks on 04's pure module. It also edits two contracts of 04 (`beginChatTurn`, the chat input) and keeps 03's deadline order.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/14-ai-route-access.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/14-ai-route-access.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/14-ai-route-access.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 14 nella tabella dell'indice passano a «implemented <data>»
-```

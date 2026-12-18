@@ -49,10 +49,10 @@ Goal: every AI route answers within its own budget, below the platform's ceiling
 - **AC8** On a PDF request (extract, NDJSON) a 400 that names the document closes the stream with the line `{ type: 'error', code: 'upstream', message: AI_DOCUMENT_REJECTED_ERROR }`; on a chat request carrying photos a 400 that names the image gives the line with `AI_PHOTO_REJECTED_ERROR`; a credit-balance 400 gives `AI_CONFIG_ERROR`; any other 400 gives `AI_GENERIC_ERROR`. The NDJSON routes have already answered 200 when the call runs, so the table's `status` applies only to the three JSON routes (credit → 502, other 400 → 502). Proof: Jest `ai-errors.test.ts` (reason and message per case).
 - **AC9** A failed resume after `pause_turn` throws `AiResumeError` with the cause, logs the spent usage, and reaches chat as «La ricerca sul web si è interrotta prima della risposta. Riprova, anche senza ricerca web.» (busy/timeout causes keep their own message). Proof: Jest `claude-stream-loop.test.ts` (01's file); Jest `ai-errors.test.ts`.
 - **AC10** No error body carries `details` or any English text from Anthropic. Every transport failure (all six routes) and every output failure of the three small routes writes one `[ai-error] <route> <reason>` line; a transport failure carries status, type and request id from the `APIError`; an output failure (refusal, truncated, invalid) carries `null` there, and its request id is on the `[ai-usage]` line just before it (`requestId: response._request_id`). Output failures of the NDJSON routes stay in 01/02's own `[ai-format]` log. Every `[ai-usage]` line, small routes and loop alike, is `{ stopReason, ...usage }`. Proof: Jest route tests (`body` has exactly `error`, `code`; `console.error` called with `[ai-error] estimate-calories busy`; `console.info` called with `[ai-usage] estimate-calories` and an object holding `stopReason` and `requestId`).
-- **AC11** «Stima valori nutrizionali» shows the server's Italian message on any failure; «Ingredienti troppo vaghi…» appears only when the estimate succeeded with no usable field; a recipe without servings gets «Imposta il numero di porzioni della ricetta per stimare i valori nutrizionali.». A failure before any response (the forced token refresh or the `fetch` rejects) shows «Connessione assente. Controlla la rete e riprova.». Proof: Jest `useEstimateNutrition.test.tsx` (renderHook); Jest `recipe-parser.test.ts`; guided phase C.
-- **AC12** «Organizza in sezioni» on a refusal toasts the refusal text, not the generic one. Proof: Jest `recipe-parser.test.ts` (`getAISectionProposalForRecipe` returns `{ reorganized: 'error', message }` with the body's text); guided phase C.
+- **AC11** «Stima valori nutrizionali» shows the server's Italian message on any failure; «Ingredienti troppo vaghi…» appears only when the estimate succeeded with no usable field; a recipe without servings gets «Imposta il numero di porzioni della ricetta per stimare i valori nutrizionali.». A failure before any response (the forced token refresh or the `fetch` rejects) shows «Connessione assente. Controlla la rete e riprova.». Proof: Jest `useEstimateNutrition.test.tsx` (renderHook); Jest `recipe-parser.test.ts`; phase C.
+- **AC12** «Organizza in sezioni» on a refusal toasts the refusal text, not the generic one. Proof: Jest `recipe-parser.test.ts` (`getAISectionProposalForRecipe` returns `{ reorganized: 'error', message }` with the body's text); phase C.
 - **AC13** The browser suite reaches the three small routes past validation with a fake Anthropic, never the real one. Proof: E2E `ai-routes.spec.ts` tests 45-50 (estimate, reorganize and suggest all answered by the fake); `e2e/run.mjs` sets `ANTHROPIC_BASE_URL` to the fake.
-- **AC14** The assistant preview enrichment stays silent on failure (no toast, no blocked preview). Proof: Jest `recipe-parser.test.ts` (`getAINutritionEstimateForRecipe` resolves `null` on a 503); 01's `e2e/ai-assistant.spec.ts`, kept by 02, whose `/api/estimate-calories` fulfil answers 500 and the formatted recipe is still saved. Not part of the guided test (A14).
+- **AC14** The assistant preview enrichment stays silent on failure (no toast, no blocked preview). Proof: Jest `recipe-parser.test.ts` (`getAINutritionEstimateForRecipe` resolves `null` on a 503); 01's `e2e/ai-assistant.spec.ts`, kept by 02, whose `/api/estimate-calories` fulfil answers 500 and the formatted recipe is still saved. Not part of the verification (A14).
 
 ---
 
@@ -61,7 +61,7 @@ Goal: every AI route answers within its own budget, below the platform's ceiling
 Owner decisions that apply:
 - **D2 (2026-12-10)** — «aumentiamo il max_tokens anche di tanto, ciò che importa è la qualità». Here: the three small routes get generous ceilings (AC7); cost is not the constraint.
 - **D10 (2026-12-10)** — Vercel plan «Hobby (gratuito)». Here: 300 s is default and maximum with Fluid compute; every budget below is sized under it.
-- **D61 (2026-12-10)** — real Anthropic calls for the guided tests: 15 authorised across the series, 2 of them for this spec, on invented requests. Here: phase C0 of section 7 spends exactly 2 (reorganizing an invented long recipe, estimating an invented 25-ingredient recipe); everything else runs on the fake.
+- **D61 (2026-12-10)** — real Anthropic calls for the verifications: 15 authorised across the series, 2 of them for this spec, on invented requests. Here: phase C0 of section 7 spends exactly 2 (reorganizing an invented long recipe, estimating an invented 25-ingredient recipe); everything else runs on the fake.
 
 Adopted, reversible:
 - **A1 Literal `maxDuration = 300` on the three small routes.** Format/extract carry it from 01, the chat from 02. Next reads segment config statically; a constant import is not reliable. Reason: the Hobby ceiling, and 300 s costs nothing on short routes. Reversible: lower per route.
@@ -77,7 +77,7 @@ Adopted, reversible:
 - **A11 Reorganize keeps UUIDs in the output.** Only the ceiling moves (16000). Short references would change the reorganize contract (ids are the anti-rewrite guarantee, CLAUDE.md "Recipe sections"). Heir in section 10.
 - **A12 No `dispose()` on `AiDeadline`.** The timer is `unref()`ed and lives at most the route's budget (≤ 270 s) after the answer; when it fires it aborts a controller nobody listens to any more. On a concurrent Fluid instance that is one timer and one `AbortController` per request still in its budget: bounded, no effect on other requests. Reason: a `finally` in six routes and in 02's `run` for a cost that is bounded by construction. Reversible: add `dispose()` (clearTimeout) and call it in each route's `finally`.
 - **A13 One `[ai-usage]` format everywhere**: `{ stopReason, ...usage }`, plus `requestId` on the small routes. 01's loop lines take `stopReason` too (two `console.info` in `claude-stream-loop.ts`). Reason: one parser for whoever reads the Vercel logs.
-- **A14 The fake answers only the three small routes, never format's or chat's stream; the assistant preview stays with the automated tests.** Neither 01 nor 02 teaches an upstream fake to stream: both fulfil `/api/format-recipe` in the browser with `page.route` (01's `e2e/ai-assistant.spec.ts`, its fulfils turned into NDJSON by 02), and the same spec fulfils `/api/estimate-calories` with a 500. So the silent enrichment of the preview (AC14) is closed by Jest test 43 plus that E2E, and the guided test leaves it out. Reason: teaching the fake SSE for the `recipes` schema and the delivery tool is a second protocol to keep in step with 01/02 for a check two automated tests already make load-bearing. Reversible: a later spec that needs the preview against the real routes adds SSE to the fake.
+- **A14 The fake answers only the three small routes, never format's or chat's stream; the assistant preview stays with the automated tests.** Neither 01 nor 02 teaches an upstream fake to stream: both fulfil `/api/format-recipe` in the browser with `page.route` (01's `e2e/ai-assistant.spec.ts`, its fulfils turned into NDJSON by 02), and the same spec fulfils `/api/estimate-calories` with a 500. So the silent enrichment of the preview (AC14) is closed by Jest test 43 plus that E2E, and the verification leaves it out. Reason: teaching the fake SSE for the `recipes` schema and the delivery tool is a second protocol to keep in step with 01/02 for a check two automated tests already make load-bearing. Reversible: a later spec that needs the preview against the real routes adds SSE to the fake.
 - **A15 The streamed routes stop the paid call when the client goes away.** `createAiClient` takes 02's `run` signal as optional third argument; the middleware merges it with the SDK's signal and the deadline, and refuses a new attempt once it has aborted (`APIUserAbortError`, a middleware error the SDK does not retry). Measured on the prototype: client gone at 100 ms with 60 s of budget → rejected in ~575 ms, 1 call; with the signal left out of the merge → still pending at 3,000 ms. The NDJSON catch then writes `[ai-error] <route> timeout` into a stream nobody reads. Reason: 02 § 10 hands this wiring to 03, and the client lives in this module. Reversible: drop the third argument.
 - **A16 Our deadline on format/extract answers `AI_TIMEOUT_ERROR`; it does not deliver the complete recipes as `truncated`.** An aborted stream never yields a message (`MessageStream` adds one only on `message_stop`), so 01's `salvageCompleteRecipes()` would need the partial text from inside 01's loop, a change of `StreamLoopResult`'s contract that this spec does not make. The deadline at 270 s already turns Vercel's text 504 into our Italian error line. Reason: one contract change of 01's loop is enough here (`AiResumeError`). Reversible: a later spec exposes the partial text and salvages it (heir in section 10).
 Overturned: none in this area. (D22 → D46 concerns the recipe form, not this spec.)
@@ -284,7 +284,7 @@ NDJSON routes (chat, format, extract — 02's shape): the client is built as the
 - **`e2e/support/demo-project.mjs`**: adds `export const FAKE_ANTHROPIC_PORT = 3189;` (the file remains the only one naming backend literals).
 - **`e2e/run.mjs`** env: `ANTHROPIC_BASE_URL: \`http://127.0.0.1:${FAKE_ANTHROPIC_PORT}\``; the `ANTHROPIC_API_KEY` comment (:31) becomes "Not a key: the suite's Anthropic is the fake in e2e/support/fake-anthropic.mjs".
 - **`e2e/ai-routes.spec.ts`**: the docblock (:4-7, «No test here sends a valid request…») is rewritten: "The guards in front of the AI routes, then the three small routes past validation against the fake Anthropic of `e2e/support/fake-anthropic.mjs` (`ANTHROPIC_BASE_URL`, set by `e2e/run.mjs`). Nothing reaches the real API."
-- The fake answers non-streaming JSON for the three small-route schemas only; any other request (format's streamed `recipes` schema, chat) gets 400 «fake: unknown request shape». So the guided tour exercises the recipe page, never the assistant preview.
+- The fake answers non-streaming JSON for the three small-route schemas only; any other request (format's streamed `recipes` schema, chat) gets 400 «fake: unknown request shape». So phase F captures the recipe page, never the assistant preview.
 - **`vercel.json`**: not touched; `"fluid": true` ships with 01.
 
 ### 4.7 Module code (written and run in the planning session)
@@ -752,7 +752,7 @@ export async function readAiHttpError(response: Response): Promise<AiStreamError
 
 ```js
 /**
- * A fake Anthropic Messages API for the browser suite and for guided tests.
+ * A fake Anthropic Messages API for the browser suite and for verifications.
  *
  * WHY: the suite must never reach Anthropic (no key, no cost), yet the AI routes' failure
  * paths — rate limit, overload, truncated or refused answers — only exist behind a real SDK
@@ -949,14 +949,14 @@ The 401/400 tests stay unchanged. Measure for WORKFLOW § 3: the suite was 68 s 
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
-Fixtures (throwaway script in `e2e/scratch/`, deleted at close): user `collaudo-ai@example.test`; recipes «Ornitorinco al forno» (4 servings, 8 ingredients), «Zuppa senza porzioni» (servings missing), «Pasticcio fenicottero-rifiuto» (12 ingredients, flat), «Ornitorinco fenicottero-occupato» (4 servings), «Ornitorinco fenicottero-troncata» (4 servings). Emulators plus `next dev`, both started by the same script together with `startFakeAnthropic()`. For phases A, C1-C4, D and F the script sets in the child environment `ANTHROPIC_BASE_URL` to the fake **and** `ANTHROPIC_API_KEY=collaudo-not-a-key`: Next never overrides a variable already in `process.env` with `.env.local`, so the real key is never loaded, and a missing base URL fails closed (401 from the real API → 502 config, no spend). Before A, and again after the restart on the fake that closes C0, the script calls the estimate route once on «Ornitorinco al forno» and stops unless `hits('Ornitorinco')` grew by exactly 1. Windows opened with `node scripts/collaudo-finestre.mjs --email=… --password=… --url=/ricette/<id>`; credentials stay in the script, never dictated. The fake does not answer format's stream, so the assistant preview is outside this test (A14).
+Fixtures (throwaway script in `e2e/scratch/`, deleted at close): user `collaudo-ai@example.test`; recipes «Ornitorinco al forno» (4 servings, 8 ingredients), «Zuppa senza porzioni» (servings missing), «Pasticcio fenicottero-rifiuto» (12 ingredients, flat), «Ornitorinco fenicottero-occupato» (4 servings), «Ornitorinco fenicottero-troncata» (4 servings). Emulators plus `next dev`, both started by the same script together with `startFakeAnthropic()`. For phases A, C1-C4, D and F the script sets in the child environment `ANTHROPIC_BASE_URL` to the fake **and** `ANTHROPIC_API_KEY=collaudo-not-a-key`: Next never overrides a variable already in `process.env` with `.env.local`, so the real key is never loaded, and a missing base URL fails closed (401 from the real API → 502 config, no spend). Before A, and again after the restart on the fake that closes C0, the script calls the estimate route once on «Ornitorinco al forno» and stops unless `hits('Ornitorinco')` grew by exactly 1. Phase F is captured by the `collaudo` skill, signed in as that user (`WORKFLOW.md` § 3). The fake does not answer format's stream, so the assistant preview is outside this test (A14).
 
-- **A — Invariance.** Expected first: the estimate route on «Ornitorinco al forno» answers 200 with `caloriesPerServing`, `servingWeightGrams` and `macrosPerServing` (the fake's totals divided by 4 servings); after tour item 1 the script reads Firestore and the recipe holds the same three fields; reorganize on the same recipe answers 200 `{ success: true, reorganized: false }` (the fake answers `reorganizable: false`) and `ingredients[].section` is unchanged (Firestore read). The assistant preview's silent enrichment is not checked here: it stays with the automated tests (Jest test 43 and 01's `e2e/ai-assistant.spec.ts`, green in the `npm run test:e2e` run of section 6), A14.
+- **A — Invariance.** Expected first: the estimate route on «Ornitorinco al forno» answers 200 with `caloriesPerServing`, `servingWeightGrams` and `macrosPerServing` (the fake's totals divided by 4 servings); after item 1 of phase F the script reads Firestore and the recipe holds the same three fields; reorganize on the same recipe answers 200 `{ success: true, reorganized: false }` (the fake answers `reorganizable: false`) and `ingredients[].section` is unchanged (Firestore read). The assistant preview's silent enrichment is not checked here: it stays with the automated tests (Jest test 43 and 01's `e2e/ai-assistant.spec.ts`, green in the `npm run test:e2e` run of section 6), A14.
 - **B — Context change.** Expected first: the fake is the upstream that answers. Before A the script calls the estimate route once on «Ornitorinco al forno» and goes on only if `hits('Ornitorinco')` grew by exactly 1; the same check runs again after the restart on the fake that closes C0. During C0 the opposite holds: the two answers carry a real `requestId` (not `req_fake`) in their `[ai-usage]` lines.
 - **C — New behaviour.**
-  - **C0 — Real thinking budgets (D61: 2 real calls; the session announces each one in chat before launching it).** First the script stops `next dev` and restarts it with the two emulator hosts and `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true` only, without `ANTHROPIC_BASE_URL` and without overriding `ANTHROPIC_API_KEY`, so the dev server reads the real key from `.env.local` (as 02's guided test does). Two invented recipes are seeded on the same user: «Lasagne fenicottero» (60 ingredients and 20 steps for three components, ragù, besciamella and sfoglia, saved flat) and «Minestrone ornitorinco» (4 servings, 25 ingredients). The script sends exactly two route requests and never repeats one: reorganize on the lasagne, estimate on the minestrone. Expected first: both 200; the lasagne's answer is `{ success: true, reorganized: true }` with `ingredientSections`/`stepSections` keyed on its existing ids; the minestrone's answer carries `caloriesPerServing`; the dev-server log shows two `[ai-usage]` lines with `stopReason: 'end_turn'` and `output_tokens` below 16000 (reorganize) and 6000 (estimate). The figures go into the guided-testing record. A 529 retried by the SDK is not billed; a 503 or 504 answer is recorded as such and not retried. Then the script stops `next dev` and restarts it on the fake (`ANTHROPIC_BASE_URL` plus `ANTHROPIC_API_KEY=collaudo-not-a-key`) for the rest of C, D and F.
+  - **C0 — Real thinking budgets (D61: 2 real calls; the session announces each one in chat before launching it).** First the script stops `next dev` and restarts it with the two emulator hosts and `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true` only, without `ANTHROPIC_BASE_URL` and without overriding `ANTHROPIC_API_KEY`, so the dev server reads the real key from `.env.local` (as 02's verification does). Two invented recipes are seeded on the same user: «Lasagne fenicottero» (60 ingredients and 20 steps for three components, ragù, besciamella and sfoglia, saved flat) and «Minestrone ornitorinco» (4 servings, 25 ingredients). The script sends exactly two route requests and never repeats one: reorganize on the lasagne, estimate on the minestrone. Expected first: both 200; the lasagne's answer is `{ success: true, reorganized: true }` with `ingredientSections`/`stepSections` keyed on its existing ids; the minestrone's answer carries `caloriesPerServing`; the dev-server log shows two `[ai-usage]` lines with `stopReason: 'end_turn'` and `output_tokens` below 16000 (reorganize) and 6000 (estimate). The figures go into the guided-testing record. A 529 retried by the SDK is not billed; a 503 or 504 answer is recorded as such and not retried. Then the script stops `next dev` and restarts it on the fake (`ANTHROPIC_BASE_URL` plus `ANTHROPIC_API_KEY=collaudo-not-a-key`) for the rest of C, D and F.
   Expected first for C1-C4, each with the HTTP status read by the script and the fake's `hits`:
   - C1 refusal: reorganize on «Pasticcio fenicottero-rifiuto» → 422 `{ error: AI_REFUSAL_ERROR, code: 'refusal' }`, `hits` 1, `ingredients[].section` unchanged (Firestore read);
   - C2 busy: estimate on «Ornitorinco fenicottero-occupato» → 503, `Retry-After: 120`, answered in < 1.5 s, `hits` 1;
@@ -964,26 +964,26 @@ Fixtures (throwaway script in `e2e/scratch/`, deleted at close): user `collaudo-
   - C4 truncation: estimate on «Ornitorinco fenicottero-troncata» → 502 `code: 'truncated'`, `hits` 1, recipe unchanged (Firestore read).
 - **D — Under the UI.** Expected first: the three small routes called directly with the fixture's ID token answer the bodies above with exactly the keys `error` and `code` (no `details`); the dev-server log holds one `[ai-error] estimate-calories busy` with `requestId: 'req_fake'`, and `[ai-usage]` lines carry `stopReason` and `requestId`.
 - **E — Negative cases.** Expected first: the three small routes without a token answer 401, and with a token and an empty body 400, as today (`e2e/ai-routes.spec.ts`, unchanged tests, green in the `npm run test:e2e` run of section 6). These routes read no stored document (the recipe travels in the request body), so no owner/intruder pair applies.
-- **F — Guided tour** (at the owner's go, fixtures alive; the assistant opens one window per item, desktop unless stated):
+- **F — Before and after** (obligation 5; index § 7, «Phase F»; fixtures alive, dev server on the fake). The `collaudo` skill captures one item per line, each after the click it names, at 1600×1000 unless stated:
   1. `/ricette/<id of «Ornitorinco al forno»>`, «Stima valori nutrizionali»: kcal, weight and macros appear as before. Bug: an error toast, or a field missing.
   2. `/ricette/<id of «Pasticcio fenicottero-rifiuto»>`, «Organizza in sezioni»: toast «L'assistente AI non ha potuto elaborare questa richiesta. Prova a riformularla.». Bug: «Impossibile organizzare la ricetta in questo momento.».
   3. `/ricette/<id of «Ornitorinco fenicottero-occupato»>`, «Stima valori nutrizionali»: within about a second, «Il servizio AI non è disponibile in questo momento. Riprova tra qualche minuto.». Bug: «Ingredienti troppo vaghi…», or a spinner that lasts.
   4. `/ricette/<id of «Zuppa senza porzioni»>`, «Stima valori nutrizionali»: «Imposta il numero di porzioni della ricetta per stimare i valori nutrizionali.». Bug: «Ingredienti troppo vaghi…».
-  5. Item 3 again at `--width=390` (phone): the toast readable and not covered by the bottom navigation. Bug: text cut or hidden.
-  Not covered by the tour: the assistant preview (format's stream; automated tests, A14), the PDF and photo messages (Jest only), real thinking budgets (C0).
-- **G — Restore.** The script deletes the user and its documents, stops the fake, the dev server and the emulators; `e2e/scratch/` emptied; the window count is zero.
+  5. Item 3 again at 390×844 (phone): the toast readable and not covered by the bottom navigation. Bug: text cut or hidden.
+  Not covered by the captures: the assistant preview (format's stream; automated tests, A14), the PDF and photo messages (Jest only), real thinking budgets (C0).
+- **G — Restore.** The script deletes the user and its documents, stops the fake, the dev server and the emulators; `e2e/scratch/` emptied; `node ~/.claude/processi-collaudo.mjs` counts zero.
 
 ---
 
 ## 8. Rollout
 
 - Firestore: no rules or indexes.
-- Env vars: none new in production. `ANTHROPIC_BASE_URL` exists only in `e2e/run.mjs` and in the guided test's throwaway script.
+- Env vars: none new in production. `ANTHROPIC_BASE_URL` exists only in `e2e/run.mjs` and in the verification's throwaway script.
 - Order: one PR, after 01 and 02 (01 ships `"fluid": true`; this spec does not touch `vercel.json`).
 - Owner-only steps, one per line, with expected outcome:
   1. Vercel → Project → Settings → Environment Variables: no `ANTHROPIC_BASE_URL` in Production or Preview. Expected: absent.
   2. Vercel → Deployment → Functions, after the deploy: `/api/suggest-category`, `/api/estimate-calories` and `/api/reorganize-recipe` list «Max Duration 300s». Expected: 300s on all three.
-- Closing measurement: the two real calls of section 7 (C0) recorded at the guided test's close; then, for a week of real use, no Vercel `FUNCTION_INVOCATION_TIMEOUT` on `/api/*` and every AI failure with an `[ai-error]` line, both read by the owner in the Vercel logs (Logs tab, search `[ai-error]` and `FUNCTION_INVOCATION_TIMEOUT`).
+- Closing measurement: the two real calls of section 7 (C0) recorded at the verification's close; then, for a week of real use, no Vercel `FUNCTION_INVOCATION_TIMEOUT` on `/api/*` and every AI failure with an `[ai-error]` line, both read by the owner in the Vercel logs (Logs tab, search `[ai-error]` and `FUNCTION_INVOCATION_TIMEOUT`).
 
 ---
 
@@ -994,13 +994,13 @@ Deltas are net, per document.
 - **CLAUDE.md** (net ≈ +120): bullet +360; the Recent Changes entry ≈ 550 replaces 02's ≈ 860 (−310); Guided tests closed +170 for the new line, −100 for the «2026-09-15 — Complete nutrition» line that goes (+70).
   - "AI model and prompts" gains one bullet (net ≈ +360): «Every AI route builds its client with `createAiClient()` under `startAiDeadline()` (`lib/api/ai-transport.ts`) and exports a literal `maxDuration = 300`; failures go through `classifyAiError()` (`lib/api/ai-errors.ts`), never with `details`; the three small routes read their output with `readStructuredOutput()`. Rules in AGENTS.md «AI transport and errors».» Nothing else outside the two blocks below.
   - "Recent Changes": this spec's dated entry (≈ 550 characters: transport budget and retries, one error table, small-route truncation and ceilings, the fake Anthropic in the browser suite, the two real calls of D61) replaces 02's entry; the block keeps one entry.
-  - "Guided tests closed": one line for this guided test (≈ 170 characters); the bottom (oldest) of the eight lines 02 leaves, «2026-09-15 — Complete nutrition», goes, its record stays in `doc/guide/guided-testing.md`.
+  - "Guided tests closed": one line for this verification (≈ 170 characters); the bottom (oldest) of the eight lines 02 leaves, «2026-09-15 — Complete nutrition», goes, its record stays in `doc/guide/guided-testing.md`.
 - **AGENTS.md** (net ≈ +1,230):
   - New §"AI transport and errors" (+1,060; new section: no existing row covers transport): per-route deadline (`AI_ROUTE_DEADLINE_MS`) started on the first line of `POST`; the middleware marks a retryable answer final with `x-should-retry: false` when the wait exceeds 20 s or would leave under 15 s; the SDK's retry sleep ignores aborts, so the cap acts before the sleep; `maxDuration` is a literal in each route file; the reason → status/code/message table lives in `ai-errors.ts`; every `[ai-usage]` line is `{ stopReason, ...usage }` (plus `requestId` on the small routes); the streamed routes pass `run`'s signal to `createAiClient`, so a client that leaves stops the paid attempt; and the sentence moved from :356 below.
   - Row :92 `pause_turn`, starting from the text spec 02 leaves (its whole final row is quoted in spec 02 § 9, fix cell ending «Pinned by `claude-stream-loop.test.ts` (one pause, two in a row, cap 0)»): the fix cell gains «a failed resume throws `AiResumeError` and logs the spent usage (`[ai-usage] <label> (resume failed)`)» (+110).
   - §7 :356 «Model» paragraph, starting from the text spec 02 leaves (the whole final paragraph is quoted in spec 02 § 9; 01 and 02 add the streamed-routes sentence and rewrite the last one, and keep today's two sentences this spec edits): the sentence «Thinking tokens count within `max_tokens`: size it for thinking plus the reply on the `json_schema` routes, where a truncated output fails the parse.» gains «; the three small routes read the output with `readStructuredOutput()` (refusal → `max_tokens` → parse)» (+100). The sentence «The effort levels were recalibrated between Sonnet 5 and 5.5 and were carried over without a sweep: the `[ai-usage]` log lines are the baseline if cost or latency moves.», still present after 02, moves into the new section (−190 here, +190 inside the new section's +1,060).
   - Row «Non-streaming call refused for a large `max_tokens`», starting from the text spec 01 leaves (02 does not touch it): the fix cell gains «; an explicit `timeout` (every route, through `createAiClient`) skips that check, so a non-streaming route above 21,333 tokens moves to streaming» (+150).
-- **doc/guide/guided-testing.md** (net ≈ +1,600): `:153-155` (credit balance as a 500) rewritten to «now a 502 `config` with an `[ai-error]` line» (+40); the parenthesis of `:159` «(the 422 branch is covered by the `isRefusal` unit tests only)» rewritten to «(the 422 branch is now covered by route tests and the browser suite)» (+20); new "Fake Anthropic" paragraph: decoy words, port, never in production, the preview left to `page.route` fulfils (+450); this spec's guided test record at close, the two real calls included (+1,100).
+- **doc/guide/guided-testing.md** (net ≈ +1,600): `:153-155` (credit balance as a 500) rewritten to «now a 502 `config` with an `[ai-error]` line» (+40); the parenthesis of `:159` «(the 422 branch is covered by the `isRefusal` unit tests only)» rewritten to «(the 422 branch is now covered by route tests and the browser suite)» (+20); new "Fake Anthropic" paragraph: decoy words, port, never in production, the preview left to `page.route` fulfils (+450); this spec's verification record at close, the two real calls included (+1,100).
 - **WORKFLOW.md § 3** (net ≈ 0): the «Browser tests:» line keeps its shape; run time, date and test count updated in place.
 - **README.md** (net ≈ +100): :1195, starting from the text spec 01 leaves («Recipe import from text or PDF runs up to 300 s (Hobby with Fluid compute)»), becomes «AI routes run up to 300 s (Hobby with Fluid compute)»; :1921 «Increase function timeout (Vercel Pro only)» replaced by «AI routes already run up to 300 s, the Hobby maximum: a longer job is a smaller PDF».
 - **Draft Release Temp.md** (net ≈ +300): one "Bug Fixes" line: AI errors now say what happened (service busy, PDF not accepted, answer interrupted, too slow) instead of a generic error; the nutrition estimate no longer blames the ingredients when the service fails.
@@ -1041,57 +1041,14 @@ Files touched: `src/lib/api/ai-transport.ts` (new), `src/lib/api/ai-transport.te
 
 Size **M**: three new pure modules (already run), six route edits of the same shape, two hooks, one E2E fake. **Opus 5.5 · medium**: it creates a shared contract used by every AI route and changes two of 02's contracts (`readAiHttpError`, the resume error), and it sits on the request budget of the paid API. High is not needed: the SDK behaviour it depends on is pinned by prototypes run against the real SDK 0.110.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/03-ai-transport-errors.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/03-ai-transport-errors.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/03-ai-transport-errors.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Il collaudo prevede 2 chiamate vere ad Anthropic, già autorizzate (D61), con richieste
   inventate: annunciale prima di lanciarle; oltre quel numero serve un mio nuovo OK
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 03 nella tabella dell'indice passano a «implemented <data>»
-```

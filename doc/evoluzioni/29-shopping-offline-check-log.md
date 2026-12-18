@@ -76,7 +76,7 @@ only.
 - **AC11** — A tap unconfirmed for 3 s or more shows the notice «Spunte salvate su questo telefono»; a tap
   acknowledged within 3 s never shows it. Proof: renderHook `useWaitingShoppingCheckCount counts a tap only
   after 3 s`; E2E of AC1 (notice visible before closing); phase F.
-- **AC12** — `npx tsc --noEmit`, `npm run test`, `npm run test:e2e` green; phases A-E green, tour F closed.
+- **AC12** — `npx tsc --noEmit`, `npm run test`, `npm run test:e2e` green; phases A-E green, phase F closed.
 - **AC13** — The replay never rewrites an item already at its logged value: on the plan, the recorded
   quantity and the «già in dispensa» mark of spec 23 stay; on an ad-hoc item, `storedInPantry` stays. A
   replayed plan check that the server did not have is written with no quantity (D67), so 23's note
@@ -972,8 +972,8 @@ check marks only, never a quantity.»
     await firebaseSignOut(auth);
   };
   ```
-- E2E and tour use 27's `cutFirestore(page)` (`e2e/support/backend.ts`, aborts the whole emulator origin)
-  and 27's `openTourWindows` option `afterOpen(page, index)` unchanged; a throwaway script gets the
+- E2E and phase F use 27's `cutFirestore(page)` (`e2e/support/backend.ts`, aborts the whole emulator origin)
+  unchanged; a throwaway script gets the
   context from `page.context()`. No new helper.
 
 ### 4.7 Indirect readers (same data elsewhere)
@@ -1159,7 +1159,7 @@ closed page, so no restore call follows `page.close()`; reopening is a new page 
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Emulators + `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev`; throwaway scripts in `e2e/scratch/`, users
 and seeds from `e2e/support/backend.ts`; decoy words *fenicottero, ornitorinco, gru, airone*. Expected
@@ -1189,22 +1189,21 @@ listed by 19 and 23).
   invalid JSON: the app loads, the list works, the next tick overwrites the key with a valid `v:1` payload.
 - **E — Casi negativi.** Expected: the pair of AC7 (own plan entry lands, the intruder plan's entry is
   refused with its `updateTime` unchanged, the entry dropped) — already the E2E; repeated on `--dev`.
-- **F — Giro guidato** (at the owner's go, before the commit). A scratch script imports `openTourWindows`
-  with `width: 390` and 27's `afterOpen(page, index)`, which waits for the rows, cuts the Firestore origin
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures at 390×844, signed in
+  as the fixture (`WORKFLOW.md` § 3). In each item a `script` step waits for the rows, cuts the Firestore origin
   with the same pattern as 27's `cutFirestore` (host read from `e2e/support/demo-project.mjs`; the route
-  stays on the page across reloads) and ticks «Farina fenicottero» and «Burro gru». Closed by the agent
-  after each OK.
+  stays on the page across reloads) and ticks «Farina fenicottero» and «Burro gru».
   1. Light theme: the two ticks are on, the notice says how many ticks wait and that they leave by
      themselves even closing the app; no red toast. Bug: a reverted tick, an error toast, a notice that
      alarms or is unclear.
-  2. Same in dark mode (`afterOpen` also runs `page.emulateMedia({ colorScheme: 'dark' })`). Bug: notice
+  2. Same in dark mode (`tema: "dark"`). Bug: notice
      unreadable or off-palette.
-  3. «Reopening»: `afterOpen` ticks, reloads with the origin cut (the queue dies, as when the app is
+  3. «Reopening»: the `script` step ticks, reloads with the origin cut (the queue dies, as when the app is
      swiped away), removes the route and reloads again: the ticks are there and the notice is gone.
      Bug: a missing tick or a notice that stays.
   Not covered: a real phone in airplane mode with the installed app killed by the system (owner step in
   § 8), two real phones (asserted by E2E).
-- **G — Ripristino.** Windows closed with `--chiudi`, fixture users and documents deleted, scratch scripts
+- **G — Ripristino.** Fixture users and documents deleted, scratch scripts
   deleted, `node ~/.claude/processi-collaudo.mjs` count zero, outcome recorded in
   `doc/guide/guided-testing.md` and as one «Guided tests closed» line in CLAUDE.md.
 
@@ -1222,7 +1221,7 @@ listed by 19 and 23).
   3. Optional, same as 2 on a «Voglio preparare questo» group. Expected: the tick does not revert while
      offline; the notice «Spunte salvate su questo telefono» appears after a few seconds.
 - Closing measure: `npm run test:e2e` whole run green with the new file (+6 tests), its line remeasured in
-  WORKFLOW.md § 3; owner step 2 reported as seen; guided test recorded in CLAUDE.md and the guide.
+  WORKFLOW.md § 3; owner step 2 reported as seen; verification recorded in CLAUDE.md and the guide.
 
 ---
 
@@ -1233,9 +1232,9 @@ listed by 19 and 23).
 | AGENTS.md | Row «Shopping list persistence = per-item operations», starting from the text spec 06 leaves: in its fix cell, the numbered list of writes outside a gesture «(1) one-shot localStorage merge, only when the week's key holds state» gains «; (2) replay of the device check log, only checks the user made while their write was unconfirmed, only when the log holds entries» (+130); the same fix cell gains «a check mark is also written ahead to the device log (`shopping-check-log-store.ts`: ids, value, time, no quantity; removed on ack; replayed at start/online/visible after a server read that skips items already at their value; offline ad-hoc checks are kept, not rolled back)» (+330). Bullet `:403` of «Shopping List — Derived View», starting from the text spec 06 leaves (06 drops its debounce sentence and keeps «localStorage fallback only if no plan exists for that week.»): that sentence → «On the device: the state of a week without plan and the check log (`shopping_check_log:{uid}`, check marks only), nothing else; sign-out clears the log.» (+150, −60). Bullet `:409` «Global checked state» (no earlier spec of the series rewrites it): «; a check made offline stays on screen and is replayed» appended (+60). | **≈ +610** |
 | CLAUDE.md — outside the two blocks | Project Overview shopping bullet: «; ticks made without signal are kept on the device (check marks only) and sent at the next start» (+90). Firebase section, after 06's per-item bullet: «Shopping check marks are written ahead to `shopping_check_log:{uid}` and replayed by `useShoppingCheckLogReplay` in the dashboard layout; never a recipe, a quantity or free text there» (+180). | **≈ +270** (≤ 450) |
 | CLAUDE.md — «Recent Changes» | This spec's dated entry REPLACES the one present (one entry only): ticks made without signal kept on the device and sent at the next start, check marks only (D45, D67), sign-out clears them. | the session measures new entry − replaced entry |
-| CLAUDE.md — «Guided tests closed» | One line for this guided test added; the oldest line the block holds at that moment removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
+| CLAUDE.md — «Guided tests closed» | One line for this verification added; the oldest line the block holds at that moment removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
 | WORKFLOW.md § 3 | `Browser tests:` line remeasured (count and wall time). | **±10** (ceiling 12,000) |
-| doc/guide/guided-testing.md | One line added to 27's «Lie-fi pattern (`cutFirestore`…)» trap: «to simulate an app swiped away, close with `page.close()` and reopen in a new page of the same context: localStorage survives, the SDK queue does not». Record entry of this guided test. | **≈ +700** |
+| doc/guide/guided-testing.md | One line added to 27's «Lie-fi pattern (`cutFirestore`…)» trap: «to simulate an app swiped away, close with `page.close()` and reopen in a new page of the same context: localStorage survives, the SDK queue does not». Record entry of this verification. | **≈ +700** |
 | README.md | «Checkboxes» bullet: add «— ticks made without signal are kept on your phone and saved when the connection returns, even if you close the app». | **≈ +120** |
 | Draft Release Temp.md | New Features: «Added offline check-off: items you tick at the supermarket without signal stay ticked and are saved as soon as the connection returns, even if you close the app meanwhile.» | **≈ +190** |
 | code comments | `useShoppingList.ts` PERSISTENCE doc (§ 4.5, exception 2), store and pure module headers (§ 4.2-4.3), `auth-context.tsx` `signOut` doc (§ 4.6). | n/a |
@@ -1273,7 +1272,7 @@ Used (identical names), with the spec that creates them:
 - 04: the header's «Logout» confirmation (D68), untouched.
 - 19: `effectivePlanItemIds`, `isPlanItemChecked`, `planItemIdChange` (`src/lib/utils/shopping-list-ids.ts`), the hook's `storedCheckedIds` memo (body replaced, § 4.5).
 - 23: `checkedEarlierQuantities` subtraction in the hook (untouched), fields `shoppingCheckedQuantities`, `shoppingStoredIds`, `storedInPantry` (read only through the writers above).
-- 27: `isOfflineError(e: unknown): boolean`, `readDoc` (inside `getMealPlan`) (`src/lib/firebase/server-read.ts`); `cutFirestore(page: Page): Promise<() => Promise<void>>` (`e2e/support/backend.ts`); `openTourWindows({ …, afterOpen?: (page, index) => Promise<void> })` (`scripts/collaudo-finestre.mjs`); `planState` on `UseShoppingListReturn` (untouched).
+- 27: `isOfflineError(e: unknown): boolean`, `readDoc` (inside `getMealPlan`) (`src/lib/firebase/server-read.ts`); `cutFirestore(page: Page): Promise<() => Promise<void>>` (`e2e/support/backend.ts`); `planState` on `UseShoppingListReturn` (untouched).
 - 28: `trackWrite` (`src/lib/firebase/pending-writes.ts`) — unchanged, inside the doors; check writes stay tracked (decision 12); `commitAdHocOp`'s shape (`adHocWriteChains`, `settleAdHoc`, `failAdHoc`, `adHocStallNotified`), where § 4.5's ad-hoc edits land.
 - 26: `src/app/(dashboard)/lista-spesa/page.test.tsx` and its `useShoppingList` mock (as 27 leaves them), extended in § 6.4b.
 - Existing and live: `getMealPlan(planId: string, userId: string): Promise<MealPlan | null>` (`meal-plans.ts:61`; called by this store's replay, and by 08, 09 and 22; the dead-code elision of the series index § 10 skips it), `StatusBanner`, `useAuth`, `seedPlanWithMondayLunch`, `createTestUser`, `signIn`, `db`.
@@ -1297,56 +1296,13 @@ helpers), adds device storage
 with a privacy rule and an offline E2E file: the rubric puts a shared contract on Opus even at size M. Medium suffices: every choice is fixed here, the pure module and
 the store are already written and run, and every criterion closes on a test.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/29-shopping-offline-check-log.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/29-shopping-offline-check-log.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/29-shopping-offline-check-log.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 29 nella tabella dell'indice passano a «implemented <data>»
-```

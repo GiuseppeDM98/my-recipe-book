@@ -816,9 +816,9 @@ the page, real devices) → § 8 R3-R6.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
-WORKFLOW § 2 phases, one per message, expected outcome stated before each run.
+WORKFLOW § 2 phases, in a row, expected outcome stated before each run.
 
 Environment, from phase B on: the emulators with `npx firebase emulators:start --only auth,firestore
 --project demo-ricettario`, the dev server with `NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-ricettario
@@ -850,23 +850,22 @@ account: the feature reads and writes no user data.
 - **E — Casi negativi.** Signed out, `GET /impostazioni` → redirected to `/login`; `GET
   /manifest.webmanifest` signed out → 200 (the manifest is public by design: the browser fetches it
   without credentials). Expected: as written.
-- **F — Giro guidato** (at the owner's go, before the commit; windows opened with
-  `MSYS_NO_PATHCONV=1 node scripts/collaudo-finestre.mjs --email=<fixture email> --password=test1234 --url=/impostazioni --base=http://localhost:3000 [--width=390]`
-  from Git Bash, without the prefix from PowerShell; never dictated). At most five items, one per message:
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures at most five
+  items, signed in as the fixture (`WORKFLOW.md` § 3):
   1. `/impostazioni` at 390 px: title, the two sections, wording of the install text. Bug: text
      clipped, sections looking like nested cards, terracotta beyond the button.
   2. Same page at 1600 px: the sidebar footer shows «Impostazioni» where «Tema» was, marked current,
      below the item list and visible without scrolling it. Bug: footer empty, link not highlighted,
      link inside a group, picker still there.
   3. «Altro» sheet at 390 px: «Impostazioni» last, no «Tema» row. Bug: row still present or item missing.
-  4. The install block in the tour window at 1600 px, after the session has dispatched a synthetic
-     `beforeinstallprompt` in that window (as E2E 23): expected the «Installa l'app» button alone.
+  4. The install block at 1600 px, after a `script` step has dispatched a synthetic
+     `beforeinstallprompt` in the page (as E2E 23): expected the «Installa l'app» button alone.
      Bug: no button, or the button together with the computer hint.
   5. Dark mode on `/impostazioni` (choose «Scuro» there): readable text, no white surface. Bug: any
      white or black surface.
-  Not covered by the tour: the real install on Android and iPhone (needs the deployed HTTPS site,
+  Not covered by the captures: the real install on Android and iPhone (needs the deployed HTTPS site,
   § 8), the icon on a launcher, the splash screen.
-- **G — Ripristino.** Close windows with `--chiudi`, collaudo count at zero, delete the scratch script,
+- **G — Ripristino.** Collaudo count at zero, delete the scratch script,
   stop emulators and dev server, record the outcome (one «Guided tests closed» line in CLAUDE.md, the
   oldest line of that block removed; full record in `doc/guide/guided-testing.md`).
 
@@ -908,10 +907,10 @@ Deltas are net per document; the session measures each file before and after.
 |---|---|---|
 | `CLAUDE.md` — outside the two blocks | Project Overview :39 «light / dark / system theme (token-driven, system-aware)» rewritten to «light / dark / system theme and installable app (web manifest, no service worker); theme picker and install button only on the Impostazioni page» (+88). Project Structure: `│   ├── settings/` under `components/` (+18). Theming and desktop scroll (:171-174): one new bullet «Installable app: identity and hex mirrors of `--background` in `lib/utils/app-identity.ts` (a test pins them to the tokens); no service worker; the theme picker lives only on Impostazioni — details in AGENTS.md» (+213). Development Commands: one row `node scripts/genera-icone.mjs` «Regenerate the manifest PNGs from `src/app/icon.svg`, then commit them» (+109). The detail (prompt capture in `Providers`, manual steps, installability check) goes to AGENTS.md, not here. | +428 (≤ 450) |
 | `CLAUDE.md` — «Recent Changes» | This spec's dated entry REPLACES the one present (one entry only): installable app (manifest, icons, no service worker, iPhone steps), new Impostazioni page, theme picker moved there (D62). | the session measures new entry − replaced entry |
-| `CLAUDE.md` — «Guided tests closed» | One line for this guided test added; the oldest line of the block removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
+| `CLAUDE.md` — «Guided tests closed» | One line for this verification added; the oldest line of the block removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
 | `AGENTS.md` | §1 :139, scroll-model sentence «The theme picker lives in the sidebar footer (item list in a `min-h-0 flex-1 overflow-y-auto` wrapper, picker anchored below).» rewritten to «The «Impostazioni» link lives in the sidebar footer (item list in a `min-h-0 flex-1 overflow-y-auto` wrapper, link anchored below, outside every nav group).» (+30). §6 :310, sentence «`ThemePicker` (`components/ui/theme-picker.tsx`) is mounted in `Sidebar` and `MoreSheet`» rewritten to «… is mounted only on `/impostazioni` (owner decision: no second home)» (+28). New Quick Reference row «Installability check» — new row: no existing row covers it (`Page.getInstallabilityErrors` returns `[]` even with the manifest 404 on Chromium 151; assert with `Page.getAppManifest` + HTTP) (+230). New Quick Reference row «Install prompt» — new row: no existing row covers it (`beforeinstallprompt` captured once in `Providers` by `startInstallPromptCapture`, `preventDefault()`, one `prompt()` per event; iOS and Android-without-event get manual steps; no service worker) (+260). | +548 |
 | `WORKFLOW.md` § 3 | The `Browser tests:` line: new test count and whole-run time measured at the end. | ±20 |
-| `doc/guide/guided-testing.md` | Full record of this guided test (phases, outcomes, owner steps R3-R5). | +900 |
+| `doc/guide/guided-testing.md` | Full record of this verification (phases, outcomes, owner steps R3-R5). | +900 |
 | `README.md` | «Mobile-First Responsive Design» :230, «Theme switcher in the sidebar (desktop) and "More" sheet (mobile)» rewritten to «Theme switcher on the Settings (Impostazioni) page» (−15). :233 bullet «**Apple Home Screen Icon**: Custom icon when adding the app to iOS/iPad home screen» rewritten to «**Installable App**: add it to the Android or iPhone home screen from Impostazioni; it opens full screen without the browser bar (needs the network)» (+65). | +50 |
 | `DESIGN.md` | §5 Navigation (:190): one sentence appended «Settings (theme, installation) live only on the Impostazioni page, reached from the last «Altro» entry and the sidebar footer; no second theme switcher.» | +150 |
 | `Draft Release Temp.md` | New Features: «Added an Impostazioni (Settings) page, reachable from «Altro» on phones and from the bottom of the sidebar, with the theme switcher and an «Installa l'app» button»; «The app can now be installed on Android and iPhone: it gets its own «Ricettario» icon and opens full screen without the browser address bar (an internet connection is still needed)». Improvements: «The theme switcher moved from the sidebar and the «Altro» menu to the new Impostazioni page». | +550 |
@@ -981,56 +980,13 @@ contract reused from another spec, every criterion but AC11 closed by a Jest or 
 real-device owner step). Model: **Sonnet 5.5 · medium**. Nothing requires high: the pure code is
 already written and executed; where the picker lives is the owner's D62.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/05-install-settings.md`
 
 Recommended: **Sonnet 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/05-install-settings.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/05-install-settings.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 05 nella tabella dell'indice passano a «implemented <data>»
-```

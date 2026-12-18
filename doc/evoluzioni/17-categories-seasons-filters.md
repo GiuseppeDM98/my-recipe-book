@@ -212,7 +212,7 @@ never fails silently.
   «nuova», selects by case-insensitive name and never sends two spellings of one name. Proof:
   `NewRecipeReviewCard.test.tsx`.
 - **AC13** Comments, dialog text, README and AGENTS say what the code does (orphans, palette, season
-  filter). Proof: guided phase F item 3 (dialog text) and the doc diff.
+  filter). Proof: phase F item 3 (dialog text) and the doc diff.
 
 ---
 
@@ -1064,7 +1064,7 @@ run last (WORKFLOW § 2 obligation 4).
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Pre-existing data is read in a new way (orphans, repeated ids, legacy `categoryId`/`season`, neon colours), so
 phase A starts from the **mirror of the personal account** (WORKFLOW § 3, `e2e/mirror-dump.mjs` then
@@ -1118,21 +1118,21 @@ current-week plan with two legacy slots: «Crema fenicottero» `newRecipe` with 
   id>', { name: 'Intruso' }, { mask: ['name'] })` → 403, the owner's same PATCH → 200 as control (the name
   is written back after); the category still exists with the owner's `userId` (Admin read). No rule changes
   in this spec: the pair pins that the shared cache and the new page did not open a second door.
-- **F — Giro guidato** (at the owner's go; windows opened with `scripts/collaudo-finestre.mjs`, already
-  signed in as «cuoco-axolotl», one item per message; no click or credential dictated):
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures these items,
+  signed in as «cuoco-axolotl» (`WORKFLOW.md` § 3):
   1. `/ricette`, filters open on «Estate»: Minestra and Torta are there, Risotto is not, and the number on
      the pill equals the cards shown. Bug: Minestra or Torta missing, or a count different from the cards.
   2. «Panzanella fenicottero» card and its page: times absent, «4 porz.» / «4 porzioni» only. Bug: a lone «0».
   3. `/categorie`: the terracotta swatch is preselected; «Elimina» opens the standard dialog with the new
      wording; a duplicate name shows the toast. Bug: no swatch, old dialog, silent refusal.
-  4. `/pianificatore`, legacy cards (one 390×844 window): «Dolci ornitorinco» selected on «Crema»;
+  4. `/pianificatore`, legacy cards (at 390×844): «Dolci ornitorinco» selected on «Crema»;
      «Minestre axolotl» with «nuova» on «Polenta». Bug: no chip active, invisible new name.
   5. Slot editor → «Scegli la ricetta base» → «Estate»: Minestra and Torta listed, Zuppa and Risotto not.
      Bug: Minestra or Torta missing, or an «Inverno»/«Autunno» recipe listed.
-  Not covered by the tour: dark mode of the «nuova» marker, offline category writes (§ 10), a real AI save
+  Not covered by the captures: dark mode of the «nuova» marker, offline category writes (§ 10), a real AI save
   (Jest covers the invalidation).
 - **G — Ripristino** — delete the fixtures user and its documents, `e2e/scratch/categorie-*.mjs` and
-  `e2e/scratch/mirror/`; close the windows by their tree (`--chiudi`); `node ~/.claude/processi-collaudo.mjs`
+  `e2e/scratch/mirror/`; `node ~/.claude/processi-collaudo.mjs`
   → zero.
 
 ---
@@ -1166,8 +1166,8 @@ the text spec 15 leaves (15 § 9 rewrites its «On save (edit)…» sentence aro
   = «Tutte le stagioni» under every season, shared category cache, Categorie page errors/duplicates/confirm,
   preset colours, orphans pruned, no stray «0») REPLACES the entry standing; the block keeps one entry. Net =
   new entry − replaced entry, measured by the session.
-- **CLAUDE.md «Guided tests closed»** — one line for this guided test added (≈ 150 characters: A on the mirror,
-  C-D green, tour F outcome); the oldest line the block holds at that point removed, so it keeps the latest 8
+- **CLAUDE.md «Guided tests closed»** — one line for this verification added (≈ 150 characters: A on the mirror,
+  C-D green, phase F outcome); the oldest line the block holds at that point removed, so it keeps the latest 8
   (the full record stays in `doc/guide/guided-testing.md`). Net ≈ 0.
 - **AGENTS.md** — net ≈ +650, each change in place:
   - Quick Reference «Filter counts computed on the full set» (:73), fix cell: «season counts stay on the full
@@ -1202,8 +1202,8 @@ the text spec 15 leaves (15 § 9 rewrites its «On save (edit)…» sentence aro
   account, AI-created) use the earthy palette; no stray «0» next to times; deleted categories no longer steer
   ↺ and are cleared when the recipe is saved; legacy planner AI recipes show their suggested category chip,
   new ones marked.
-- **doc/guide/guided-testing.md** — net ≈ +700: the full record of this guided test (phases A-G, the mirror's
-  numbers of phase A, the tour outcome).
+- **doc/guide/guided-testing.md** — net ≈ +700: the full record of this verification (phases A-G, the mirror's
+  numbers of phase A, the phase F outcome).
 - **DESIGN.md, WORKFLOW.md § 3** — unchanged (0).
 - **Code comments** — `categories.ts` docblock and `deleteCategory`; `categorie/page.tsx` docblock;
   `ricette/page.tsx` docblock; `RecipePickerPanel` docblock (season rule); `meal-plan-shuffle.ts`
@@ -1278,7 +1278,7 @@ Used: `normalizeCategoryNames`, `resolveCategoryIds`, `useAiAssistant` `saveEntr
 `buildPlannerRecipeData`, `runPlanOp` (09); `DEFAULT_CATEGORIES` read by the seeding (13);
 `recipeToFormState`, `buildNewRecipeData`, `buildRecipePatch`, `recipe-form.test.tsx`, `seedCategory` and
 `seedRecipe`'s `extra` (15); `recipe-detail.test.tsx` (07); `newAccountCredentials`, `registerThroughForm`,
-`writeStatusAs`, `deleteStatusAs` (13, guided verification only).
+`writeStatusAs`, `deleteStatusAs` (13, verification only).
 
 Files touched:
 - New: `src/lib/constants/category-colors.ts`, `src/lib/constants/category-colors.test.ts`,
@@ -1317,56 +1317,13 @@ form state), fourteen test files and one E2E file. **Opus 5.5 · medium**: it re
 body) and creates `useCategories`, which 27 and 31 extend. Nothing needs high: no migration, no security
 boundary, the pure parts were run and type-checked in the planning session.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/17-categories-seasons-filters.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/17-categories-seasons-filters.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/17-categories-seasons-filters.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 17 nella tabella dell'indice passano a «implemented <data>»
-```

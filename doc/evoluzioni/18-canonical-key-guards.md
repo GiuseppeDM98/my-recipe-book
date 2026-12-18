@@ -148,7 +148,7 @@ a row, an ad-hoc item or a «Sposta» action.
   department override without touching the other keys» (poll: the map equals the three literal keys, § 6.3).
 - **AC12** — The WARNING in `ingredient-aggregator.ts`, the guide and `CLAUDE.md` name the four formats
   and the rule «new frozen version + golden + lazy dual read».
-  Proof: guided phase C, step 5 (grep of the phrase «versioned persisted format» in the three files, and the
+  Proof: phase C, step 5 (grep of the phrase «versioned persisted format» in the three files, and the
   four formats read by eye in the WARNING, § 7).
 
 ---
@@ -712,7 +712,7 @@ an `onMove` spy:
 ### 6.4 Not written (no possible red)
 - A test of `setDepartmentOverride('')`: spec 07 owns it (`department-overrides.test.ts` › «rejects an empty key
   without writing»). Duplicating it here adds no red.
-- A test that the WARNING text exists: a comment cannot be tested. AC12 is closed by the guided phase.
+- A test that the WARNING text exists: a comment cannot be tested. AC12 is closed by phase C of § 7.
 
 ### 6.5 E2E — tightened assertions (existing files, `e2e/support/backend.ts` unchanged)
 - `e2e/plan-shopping.spec.ts` › «should persist a check mark on the plan and keep it after a reload» (`:46-61`):
@@ -739,7 +739,7 @@ Both stay in their file's throwaway user. Spec 19 rewrites both literals for v2:
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures: a throwaway script in `e2e/scratch/` (gitignored) on the emulators (`npm run emulators`). It creates
 the user `collaudo-chiave@example.test` with a local throwaway password. It seeds:
@@ -793,16 +793,15 @@ the working tree so that `finocchi` gives `finocch`, `npx jest src/lib/utils/ing
 fails in «live ingredient key is still v1» and passes in «ingredient key v1 (frozen)»; the change is
 reverted and the file is green again before any other step.
 
-**F — Giro guidato** (one item, at the owner's go, before the commit). `node scripts/collaudo-finestre.mjs` with
-the fixture user's throwaway credentials and `--url=/lista-spesa`, at the phone viewport 390×844. The window
-opens already signed in, in «Per reparto». No click and no credential is dictated to the owner.
+**F — Prima e dopo** (obligation 5; index § 7, «Phase F»; one item). The `collaudo` skill captures `/lista-spesa`
+at the phone viewport 390×844, signed in as the fixture user (`WORKFLOW.md` § 3), in «Per reparto».
 - Look at «Altro»: the row without a name has no folder icon; «Pane pangolino» and the other named rows have
   it. Bug: an icon on the nameless row, or a named row without it.
-Not covered by the tour: the golden literals, the stored ids and keys (phases A and C), and the desktop
+Not covered by the captures: the golden literals, the stored ids and keys (phases A and C), and the desktop
 layout (the component is the same).
 
-**G — Ripristino.** The script deletes the fixture user and its documents. The helper closes its windows by
-the root (count zero). The scratch script is deleted. `node ~/.claude/processi-collaudo.mjs` returns zero.
+**G — Ripristino.** The script deletes the fixture user and its documents.
+The scratch script is deleted. `node ~/.claude/processi-collaudo.mjs` returns zero.
 Emulators stopped. The outcome is one line in CLAUDE.md «Guided tests closed» (the oldest of the eight
 lines leaves it) and the full record in `doc/guide/guided-testing.md` (§ 9).
 
@@ -813,7 +812,7 @@ lines leaves it) and the full record in `doc/guide/guided-testing.md` (§ 9).
 - Firestore rules and indexes: none.
 - Environment variables: none.
 - Order: code only. No deploy step precedes or follows it.
-- Steps only the owner can do: none beyond approving the commit after the tour.
+- Steps only the owner can do: none beyond the OK on the artifact.
 - The measure that closes: CI and the gates of § 6.6 green, with `ingredient-key-v1.test.ts` among the Jest
   files. The first proof that the guard works comes with spec 19: its change must turn the tripwire block red;
   spec 19 then deletes that block and puts the v2 golden in its own `ingredient-key.test.ts`.
@@ -827,7 +826,7 @@ lines leaves it) and the full record in `doc/guide/guided-testing.md` (§ 9).
 | `src/lib/utils/ingredient-aggregator.ts` | WARNING `:272-273` rewritten (§ 4.3); blank-guard comment; one line on `toSlug` | +650 / −150 |
 | `doc/guide/pantry-matching.md` | Starting from the text specs 06, 07, 10, 15 and 16 leave (06/07 edit «Override writes» and «Out of scope», 10 rewrites :117-120 and :137-138, edits the `CookableSuggestions` clause of «Out of scope», adds the «Pantry page» section, rows to «Where it lives» and the tests list, 15 adds one sentence on nameless rows, 16 the table row `:13`, «Contract» and «Stock comparison»; none touches `:53-62`). § «Alias keys are a persisted format» (`:53-62`) becomes «Ingredient keys are a versioned persisted format»: the four formats of § 4.1, the rule «a change = a frozen copy of the outgoing version (`ingredient-key-v1.ts`) + its golden test + a lazy dual read of every stored format; no batch migration», the tripwire test named. It states that the «don't change canonicalIngredientKey» constraint now means «don't change it without that procedure». The alias paragraph (permanent, no management UI, `arrayUnion`) stays. «Where it lives» table, as spec 10 leaves it: one row for `ingredient-key-v1.ts`. Tests list, as spec 10 leaves it: add `ingredient-key-v1.test.ts`. «Trivial ingredients» (`:73-79`): «at copy time in `addRecipeToAdHocShoppingList`» becomes «at copy time in `upsertAdHocRecipeGroup`» (the function spec 07 moves the copy into), and spec 15's sentence on nameless rows is replaced by: «A blank name has no key: it never makes a list row or an ad-hoc item, and «Sposta» is not offered on a stored blank item; a refresh of the group drops it.» (decision 10). The stem-collision paragraph (`:171-177`) stays: spec 19 rewrites it. | net +730 (+1.300 / −570) |
 | `CLAUDE.md` | Outside the two capped blocks: «Pantry matching» bullet `:142` (141 characters today; specs 10 and 16 add their own bullets there and leave `:142` as it is) rewritten to: «Ingredient keys are a versioned persisted format: `PantryItem.aliases`, the keys of `ingredientDepartmentOverrides` and the shopping list ids (`shoppingCheckedIds`/`shoppingPantryIncludedIds`, localStorage) store `canonicalIngredientKey()` or its slug. A change needs a frozen copy (`ingredient-key-v1.ts`), its golden test and a lazy dual read; keys derived at load follow by themselves. Write aliases only with `addPantryItemAlias()` (`arrayUnion`)» (453 characters, measured). The names of the derived-at-load sets live in the WARNING and in the guide, not here. «Recent Changes»: this spec's entry (about 500 characters) replaces the previous spec's; nothing is summed. «Guided tests closed»: one line added, the oldest of the eight removed (its record stays in `doc/guide/guided-testing.md`). | net +312 outside the two blocks (≤ 450); about ±0 in «Guided tests closed» |
-| `doc/guide/guided-testing.md` | The closed-test record of this spec's guided phases (A-G of § 7: fixtures, outcomes, what the tour did not cover). | +600 |
+| `doc/guide/guided-testing.md` | The closed-test record of this spec's phases (A-G of § 7: fixtures, outcomes, what the captures did not cover). | +600 |
 | `src/types/index.ts` | `:41` comment: «… Key = canonicalIngredientKey(name): a persisted format (see the WARNING on canonicalIngredientKey)». `:533` and `:541`: «ids are ShoppingItem.id (slug of the canonical key): a persisted format». | +200 |
 | `src/types/pantry.ts` | `:15-19` comment: add «a persisted format, see the WARNING on canonicalIngredientKey». | +70 |
 | `DepartmentSection.tsx` | `onMove` prop comment + `canMoveRow` doc (§ 4.5) | +300 |
@@ -845,7 +844,7 @@ lines leaves it) and the full record in `doc/guide/guided-testing.md` (§ 9).
 | The slug collision «Olio E.V.O.»/«olio evo» → same id `oli-evo` (G3-g3-persisted-canonical-key-formats-4, pinned as a literal here) | spec 19 (`shoppingItemId` becomes injective) |
 | Deleting the tripwire block (the v2 golden goes to `ingredient-key.test.ts`) and rewriting the two E2E literals to v2 | spec 19 |
 | Custom item with a punctuation-only name: under v2 its key is `''` and `handleAddCustom` (`lista-spesa/page.tsx:85-97`) must skip the override | spec 19 |
-| Live measurement on the mirror (stored aliases/overrides on `pesc`/`gran`/`polp`, checked ids that change) | spec 19 (guided phase) |
+| Live measurement on the mirror (stored aliases/overrides on `pesc`/`gran`/`polp`, checked ids that change) | spec 19 (verification phase) |
 | Nearest-entry department fallback; trivial items with notes in parentheses | spec 20 department-fallback-trivial-notes |
 | Dropping blank rows when the recipe form saves; skipping blank names in `buildContributions` | spec 15 recipe-form-state (lands before this spec) |
 | Empty-key rejection in `setDepartmentOverride` | spec 07 shopping-persistence-companions (lands before this spec) |
@@ -899,57 +898,14 @@ Files touched:
   copy must be byte-exact and the golden table generated, not typed. Medium is enough: there is no design choice
   left open, and every criterion has a test.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/18-canonical-key-guards.md`
 
 Recommended: **Opus 5.5 · medium** · size **S**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/18-canonical-key-guards.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/18-canonical-key-guards.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 18 nella tabella dell'indice passano a «implemented <data>»
-```

@@ -747,7 +747,7 @@ green here (77 px < 80 px): test 3 holds that rule.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures (throwaway `e2e/scratch/guscio-seed.ts` through `e2e/support/backend.ts`): user `collaudo-guscio`;
 recipes «Lasagna fenicottero» (24 ingredients, 12 steps) and «Polpette ornitorinco» (3 ingredients); a
@@ -774,27 +774,28 @@ cooking session opened on the lasagna by the script.
   spec writes.
 - **E — Casi negativi (pair).** Own: `next=/dispensa` → `/dispensa`. Foreign: `next=//evil.example`,
   `next=/.//evil.example`, `next=https://evil.example` → `/ricette`, same host.
-- **F — Giro guidato** (`node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture> …` for
-  F1, F4, F5; F2-F3 through the throwaway `e2e/scratch/guscio-tour.mjs`, which imports `openTourWindows` and
-  passes 24's `localStorage` option (the CLI has no theme or timer flag): F3 `localStorage: { theme: 'dark' }`,
-  F2 `localStorage: { ['cooking_timers:' + uid]: JSON.stringify({ v: 1, timers: [<one running timer on the
-  lasagna>] }) }` (24's key and payload). One item per message, windows closed by the agent after each OK):
-  1. `--width=390 --height=844 --url=/ricette/<lasagna>/edit`: scroll; «Salva Modifiche» stays right on top
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures, signed in as the
+  fixture (`WORKFLOW.md` § 3). Item 2's `prepara` writes, before the page's first load (`context.addInitScript`),
+  `localStorage['cooking_timers:' + uid] = JSON.stringify({ v: 1, timers: [<one running timer on the
+  lasagna>] })` (24's key and payload); item 3 has `tema: "dark"` and `video: true`:
+  1. 390×844, `/ricette/<lasagna>/edit`: scroll; «Salva Modifiche» stays right on top
      of the bottom bar with no strip of page between them; the header leaves. Bug: bar behind the nav, a
      gap, or a header that stays.
-  2. 390×844, `/ricette/<lasagna>/cooking` (session open, one timer seeded by the scratch script): «Termina cottura» pinned; the timer chip top-right does not cover the bar or the network pill.
-  3. 1600, theme «Scuro» seeded by the scratch script, `/ricette/<lasagna>` opened as a fresh window (a full
-     load, the path that was broken): scrolling the recipe to the end brightens the warm glow in the two
+  2. 390×844, `/ricette/<lasagna>/cooking` (session open, one timer seeded by the item's `prepara`): «Termina cottura» pinned; the timer chip top-right does not cover the bar or the network pill.
+  3. 1600, dark theme, `/ricette/<lasagna>` opened by a full
+     load (the path that was broken): scrolling the recipe to the end brightens the warm glow in the two
      corners a little (the gradient alpha follows `--shell-focus`; with motion on, the drift animation owns
      `opacity`). Bug: no change while scrolling, or a sudden jump.
-  4. 1600 `--url=/ricette/<lasagna>/cooking`: sidebar groups (core, «Organizza», «Strumenti AI» with the
+  4. 1600, `/ricette/<lasagna>/cooking`: sidebar groups (core, «Organizza», «Strumenti AI» with the
      assistant alone), «Le mie ricette» lit; at the bottom, outside the groups, the «Impostazioni» link and
      no theme picker. Bug: Dispensa still in the core group, a planning page under «Strumenti AI», or the
      «Impostazioni» link gone or scrolling with the list.
-  5. `--width=390 --url=/pianificatore` then `/pagina-inesistente`: «Altro» lit; the 404 page in Italian with
-     «Torna alle ricette». Not covered by the tour: the sign-in error banner's look (Jest covers the text; the
-     helper always signs in) and the installed iPhone app (owner step R2).
-- **G — Ripristino.** Windows closed with `--chiudi`; fixture users and documents deleted; scratch scripts
+  5. 390×844, `/pianificatore` then `/pagina-inesistente`: «Altro» lit; the 404 page in Italian with
+     «Torna alle ricette».
+  6. `/login` with `accesso: null`, a wrong password typed (added on 2026-12-18: the windows helper always
+     signed in, a capture item need not): the error banner reads as AC7 says. Bug: the raw Firebase text.
+  Not covered by the captures: the Google window of AC7 and the installed iPhone app (owner step R2).
+- **G — Ripristino.** Fixture users and documents deleted; scratch scripts
   deleted; emulators and servers stopped, `node ~/.claude/processi-collaudo.mjs` → 0; the outcome recorded in
   `doc/guide/guided-testing.md` and in one line of CLAUDE.md «Guided tests closed».
 
@@ -823,12 +824,12 @@ each file before and after.
 |---|---|---|
 | `CLAUDE.md` — outside the two blocks | Critical Patterns › Navigation: new bullet «Nav entries live in `components/layout/nav-items.ts` (groups: core, «Organizza», «Strumenti AI» = pages calling an AI route); current entry = `activeNavHref()`. Auth redirects use `router.replace` and pass `next` only through `lib/utils/auth-redirect.ts` — AGENTS.md «Post-sign-in `next`»» (+291). Theming and desktop scroll, bullet :174 «`position: sticky` breaks inside `.shell-stage` …» (no earlier spec of the series rewrites it; 05 adds a separate bullet in the same block) rewritten to «Below 1440px the window scrolls: `.shell-stage` and `<main>` use `overflow: clip`, never `hidden`, so page bars stick above the `h-20` bottom nav; the header scrolls away. Desktop (≥1440px) uses an app-shell: fixed-height shell, internal `<main>` scroll — header/sidebar/footer stay put without sticky» (+103). The detail (open-redirect trap, `clip` + `auto`, nav height) lives in AGENTS.md. | +394 (≤ 450) |
 | `CLAUDE.md` — «Recent Changes» | This spec's dated entry REPLACES the one present (one entry only): page bars pinned above the bottom nav on phones, header scrolls away; sign-in returns to the page asked for with `replace`; Italian sign-in errors and 404; auth-wait loader; sidebar «Organizza» (D40). | the session measures new entry − replaced entry |
-| `CLAUDE.md` — «Guided tests closed» | One line for this guided test added; the oldest line of the block removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
+| `CLAUDE.md` — «Guided tests closed» | One line for this verification added; the oldest line of the block removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
 | `AGENTS.md` | Quick Reference row «`position: sticky` inside `overflow:hidden`» (:86; no earlier spec rewrites it) rewritten: symptom «below 1440px that ancestor never scrolls (the window does), so a page bar acts as static»; fix «shell ancestors use `overflow: clip` (`hidden` declared first as fallback), never `hidden`; on desktop `clip` + `lg:overflow-y-auto` computes `overflow-x: hidden` and `<main>` is the scroller» — removes «Don't rely on `sticky` inside `.shell-stage`» and the «Alternative: `overflow: clip`» clause (−143). §1 Scroll model paragraph (:139), starting from the text spec 05 leaves (05's «Impostazioni» link sentence kept as 05 writes it): «(no `sticky` — it wouldn't work inside `overflow:hidden`, see Quick Reference)» → «(no `sticky` needed: `<main>` is the scroller)»; «Below 1440px window scroll remains.» → «Below 1440px the window scrolls and the stage and `<main>` clip: page bars stick, the header scrolls away.» (+39). §1 heading «**Sticky button above the bottom nav:**» (:141) rewritten to «… (the portrait bottom nav is exactly `h-20`, so `bottom-20` meets its top edge):» (+78). §6 Delight shared states, bullet `EditorialLoader` (:313) rewritten «(auth bootstrap via `AuthLoadingScreen`, …)» (+24). New Quick Reference row «Post-sign-in `next`» — new row: no existing row covers it («`/.//host` normalises to `//host`, an open redirect through `/login?next=`; read `next` only through `safeNextPath()` / `nextPathFromSearch()` / `loginPathFor()`; every auth redirect is `router.replace`; a user who signs out goes to the bare `/login`») (+391). | +389 |
 | `DESIGN.md` | §5 Navigation (:190), starting from the text spec 05 leaves (05 appends its Settings sentence): one sentence appended after 05's «Pages are grouped by what they do: in the sidebar «Organizza» holds planner, shopping list and pantry, «Strumenti AI» only the pages that call the AI. An entry stays lit on its sub-pages; «Altro» lights for the pages of its sheet. On phones the header scrolls away and a page's action bar stays pinned above the bottom bar.» | +324 |
 | `Draft Release Temp.md` | Improvements :153 («Improved the navigation sidebar with semantic grouping — AI tools (…) grouped under a clear "AI Tools" section label …»; no earlier spec rewrites it) rewritten to the final grouping («Organize» with Meal Planner, Shopping List and Pantry; AI Assistant alone under «AI Tools»; highlight on sub-pages; «Altro» lit on phones) (+53). Bug Fixes, four new bullets: bars pinned above the bottom navigation on phones; sign-in returns to the page asked for and Back no longer bounces through login (also after deleting a recipe); Italian sign-in errors, closing the Google window not an error; Italian «Pagina non trovata». Improvements, one new bullet: loading screen «Apro il tuo ricettario» instead of a blank page (+625). | +678 |
 | `WORKFLOW.md` § 3 | Starting from the text spec 31 leaves, the `Browser tests:` line keeps its shape: test count (+7, `e2e/app-shell.spec.ts`), whole-run time and date remeasured in place. | ±10 |
-| `doc/guide/guided-testing.md` | Full record of this guided test (phases A-G, outcomes, owner steps R1-R3). | +700 |
+| `doc/guide/guided-testing.md` | Full record of this verification (phases A-G, outcomes, owner steps R1-R3). | +700 |
 | Code comments | listed in § 4.4-4.5. | n/a |
 README, SETUP, pantry-matching: no change.
 
@@ -903,56 +904,13 @@ Files — new: `src/lib/utils/auth-redirect.ts`, `src/lib/utils/auth-redirect.te
 `authError`) and edits files that eleven earlier specs reshape (header, navigation, layout, protected
 route, login, recipe pages). Medium suffices: every criterion is closed by a test written in § 6.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/32-app-shell.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/32-app-shell.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/32-app-shell.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 32 nella tabella dell'indice passano a «implemented <data>»
-```

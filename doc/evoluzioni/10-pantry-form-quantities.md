@@ -154,7 +154,7 @@ the recipe does not open; `STATUS_COLORS` (35-39) is never read.
 - **AC10** Search ignores accents, case and outer spaces. Proof: `dispensa/page.test.tsx` → "finds Caffè
   from caffe".
 - **AC11** The stock bar fill is visible for all three levels in both themes. Proof: `StockBar.test.tsx`;
-  tour item F3 (dark).
+  phase F item 3 (dark).
 - **AC12** kg/L conversions keep one gram/millilitre: a 30 g deduction on a 0,5 kg entry proposes 0,03 and
   writes 0,47; a 20 g purchase prefills 0,02 ("→ diventa 520 g"); 250 g prefills 0,25. Proof:
   `ingredient-matching.test.ts`, `pantry-deduction.test.ts`, `pantry-batch.test.ts` (cases in § 6).
@@ -163,9 +163,9 @@ the recipe does not open; `STATUS_COLORS` (35-39) is never read.
   `PantryItemQuickSheet.test.tsx`.
 - **AC14** Batch: new rows of one ingredient in g and kg (or ml and L, or pz spellings) become one
   creation; a row at 0 is neither written nor counted, and the Save label counts only rows that will be
-  written. Proof: `pantry-batch.test.ts`; Save label in guided phase C4.
+  written. Proof: `pantry-batch.test.ts`; Save label in phase C4.
 - **AC15** Every numeric pantry field (batch rows, deduction rows) can be cleared and accepts "0,03".
-  Proof: `decimal-input.test.tsx`; guided phase C4.
+  Proof: `decimal-input.test.tsx`; phase C4.
 - **AC16** "Con quello che hai": water/ice don't count, a repeated name counts once, an entry at 0 doesn't
   count, the card opens `/ricette/{id}`. Proof: `cookable-recipes.test.ts`, `CookableSuggestions.test.tsx`.
 
@@ -1165,7 +1165,7 @@ No route, no Firestore rule, no index. `getPantryItems` (`pantry.ts:75-80`) is d
 - **Destructive confirmations / toasts** (CLAUDE.md): here this means errors go through `react-hot-toast`;
   no `alert()`.
 - **`lg` is 1440 px; Playwright default 1280 is "mobile"** (guided-testing.md:138): here this means the E2E
-  runs the mobile path (row → quick sheet → "Modifica prodotto"); the tour checks 390 and 1600.
+  runs the mobile path (row → quick sheet → "Modifica prodotto"); phase F captures 390 and 1600.
 - **Assert on Firestore, never on page appearance alone** (WORKFLOW § 2): every E2E ends on a
   `db.doc(...)` poll.
 - **Series labels** never in code, comments or test names.
@@ -1291,7 +1291,7 @@ don't.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures (throwaway `e2e/scratch/dispensa-collaudo.spec.ts`, deleted at G), all invented: one user
 `createTestUser('collaudo-dispensa')`; pantry entries — Latticini: «Fenicottero affumicato» 1,25 kg, frigo,
@@ -1340,10 +1340,8 @@ Tapiro (parziale), Lemure (basso) (2); badge 4.
   essere un numero.», `updateTime` unchanged. An entry deleted with the Admin SDK while its edit form is
   open, then «Aggiorna» → toast «Impossibile salvare il prodotto. Riprova.», the sheet still open with the
   typed values, and no document re-created. A batch row left at 0 writes nothing (C4).
-- **F — Giro guidato** (at the owner's go, windows opened by the assistant with
-  `MSYS_NO_PATHCONV=1 node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture> --url=/dispensa
-  [--width=390]`; credentials never dictated; one item per message, windows closed by the assistant
-  after each OK):
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures `/dispensa`
+  and the shopping list, signed in as the fixture (`WORKFLOW.md` § 3):
   1. Phone 390: tap «Fenicottero affumicato» → "Modifica prodotto": every field filled, decimal keyboard
      on the quantity, "1,25" readable. Bug: any empty or default field.
   2. Desktop 1600: header, Avvisi badge, strip «Da usare presto», hero sentence and sidebar "In scadenza"
@@ -1356,8 +1354,8 @@ Tapiro (parziale), Lemure (basso) (2); badge 4.
      number.
   5. Phone 390: shopping list "Aggiungi alla dispensa": the quantity field clears and accepts "0,25"; the
      zero-row caption reads well. Bug: a "0" that comes back, or a Save count that includes the empty row.
-  Not covered by the tour: rejected writes (permission-denied) — covered by component tests only; offline.
-- **G — Ripristino.** Stop the windows (`--chiudi`), stop emulators and dev server, delete
+  Not covered by the captures: rejected writes (permission-denied) — covered by component tests only; offline.
+- **G — Ripristino.** Stop emulators and dev server, delete
   `e2e/scratch/dispensa-collaudo.spec.ts`, `node ~/.claude/processi-collaudo.mjs` → zero. Record the outcome
   in CLAUDE.md "Guided tests closed" (one line; the oldest of the eight lines leaves the block) and in
   doc/guide/guided-testing.md (full record).
@@ -1384,7 +1382,7 @@ Tapiro (parziale), Lemure (basso) (2); badge 4.
 | `doc/guide/pantry-matching.md` | Starting from the text specs 06 and 07 leave: they change only :179-188, and of the «Out of scope» paragraph (:186-193) spec 06 rewrites the :188 reason; this spec edits only that paragraph's `CookableSuggestions` clause (:191-192) and keeps 06's wording. Rewrite 137-138 (precision: 3 decimals, 1 g on kg/L, `roundPantryQty`, `formatQty` shows it); rewrite 117-120 (increment prefill exact; merge by name + measure, names without a canonical key never merged; a row at 0 saves nothing, not even its expiry or position — "Modifica prodotto" changes those); rewrite 191-192 (`CookableSuggestions`: exact lowercase names, distinct names, trivial excluded); new section "Pantry page" (`summarizePantryAlerts` single source, 7 days, qty 0 never expiring, badge = total; `comparePantryItems` display-only, never on the query, finished entries last whatever their expiry; form strings via `pantry-form.ts`; `scalePantryQty` for the chips); "Where it lives" table + `pantry-utils.ts`, `pantry-form.ts`, `cookable-recipes.ts`, `decimal-input.ts`; tests list | net +1,450 (+1,900 / −450) |
 | `AGENTS.md` | No earlier spec of the series rewrites :99. Row "Optional numeric field as `number` in state" (:99) rewritten: its text kept and one sentence appended (`type=number` + `step` in a form blocks the submit (stepMismatch) → text + `inputMode="decimal"`, `parseDecimalInput`/`DecimalInput`), +200. Quick Reference row "Controlled Radix Dialog/Sheet filled in `onOpenChange`" → keep the form state inside `SheetContent` (Radix unmounts it on close); key it per opening once the sheet has an exit animation; example `PantryAddSheet` — new row: no existing row covers it (the nearest, :118 «`lg:hidden` on a Sheet/Dialog content», is the overlay trap, a different one), +450 | net +650 |
 | `CLAUDE.md` | Outside the two capped blocks: under "Pantry matching" one bullet — alerts and display order (`summarizePantryAlerts`, `comparePantryItems`, 7 days, finished entries last, never sort the query), +280 (≤ 450). "Recent Changes": this spec's entry (about 600 characters) replaces the previous spec's, which leaves the block; nothing is summed. "Guided tests closed": one line added, the oldest of the eight removed (its record stays in doc/guide/guided-testing.md), about ±0 | net +280 outside the blocks |
-| `doc/guide/guided-testing.md` | Full record of the guided test | net +1,000 |
+| `doc/guide/guided-testing.md` | Full record of the verification | net +1,000 |
 | `README.md` | Pantry section 207-209: strip = items expiring within 7 days; order inside categories (finished items last); "Con quello che hai" opens the recipe; quantities with decimals | net +130 (+250 / −120) |
 | `Draft Release Temp.md` | Rewrite in place the unreleased pantry entries (lines 10, 11, 13, 14, 15): strip within 7 days and finished items excluded; tap a suggestion to open the recipe; form editing keeps every field and accepts decimals/thresholds like 0,5 kg; chips work on small amounts; sidebar counts match; in "Aggiungi alla dispensa" a row left at 0 saves nothing, not even its expiry (use "Modifica prodotto" for that) | net +400 (+550 / −150) |
 | `DESIGN.md`, `SETUP.md` | No change | 0 |
@@ -1484,57 +1482,14 @@ precision of every pantry quantity the app writes, so the rubric's "shared contr
 Medium is enough: the pure modules are already written and run; nothing needs a direction decision or
 performance work.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/10-pantry-form-quantities.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/10-pantry-form-quantities.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/10-pantry-form-quantities.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 10 nella tabella dell'indice passano a «implemented <data>»
-```

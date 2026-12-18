@@ -129,7 +129,7 @@ profile read; `users/{uid}` is read once per start; the saved-plans list is read
 - **AC10** — The read counter of the suite parses Listen bodies (gets, queries, batched messages). Proof:
   `e2e/listen-targets.spec.ts` (browserless).
 - **AC11** — Time to shell drops by at least one emulated round-trip; time to the first recipe does not grow.
-  Proof: guided phase C2 (measured before and after, § 7).
+  Proof: phase C2 (measured before and after, § 7).
 - **AC12** — The planner and the assistant read categories through the shared `['categories', uid]` cache: open
   the planner, go to the assistant, come back → one categories query. Proof: E2E «should read the categories
   once across the planner and the assistant»; Jest page test «should read the categories through the shared
@@ -927,7 +927,7 @@ filters `['userId']` and `['userId','weekStartDate']`; removeTarget/garbage/empt
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Throwaway files in `e2e/scratch/` (`collaudo-31-seed.ts`, `collaudo-31-contesti.spec.ts`,
 `collaudo-31-tempi.spec.ts`), fixtures through
@@ -990,10 +990,9 @@ Throwaway files in `e2e/scratch/` (`collaudo-31-seed.ts`, `collaudo-31-contesti.
     the recipes. `users/{uid}` unchanged.
   - E3: an Auth account without profile (13's `createAuthOnlyUser`) signed in through the form → loader,
     then the page; `users/{uid}` created, five categories, not ten.
-- **F — Giro guidato** (after the owner's go; windows by `MSYS_NO_PATHCONV=1 node
-  scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture> --url=/ricette --width=390
-  --base=http://localhost:3000`, one item per message, the assistant closes each window):
-  1. `/ricette` at 390 px: after the short blank while Firebase Auth restores the session (expected until
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures, signed in
+  as the fixture (`WORKFLOW.md` § 3):
+  1. `/ricette` at 390 px (`video: true`): after the short blank while Firebase Auth restores the session (expected until
      spec 32), the top bar and the bottom bar appear complete without waiting for the profile, then the
      recipes. Bug: the bars appearing only together with the recipes.
   2. `/dispensa` at 390 px: `PantryHero` greets with the first word of the Auth name («…, fenicottero-31.»,
@@ -1003,9 +1002,9 @@ Throwaway files in `e2e/scratch/` (`collaudo-31-seed.ts`, `collaudo-31-contesti.
      then «Nuovo piano»: the copied week is among the chips. Bug: chip missing until reload.
   4. `/lista-spesa` «Per reparto»: «farina» sits under «Dispensa» (the override, served from the sign-in
      read). Bug: «farina» under its dictionary department.
-  Not covered by the tour: first access and the missing-profile path (Jest + E2E 5), the error banner (27)
+  Not covered by the captures: first access and the missing-profile path (Jest + E2E 5), the error banner (27)
   and its «Esci» question (Jest, AC14), timing (C2).
-- **G — Ripristino.** Windows closed with `--chiudi`, fixture users and documents deleted, scratch files
+- **G — Ripristino.** Fixture users and documents deleted, scratch files
   deleted, emulators and servers stopped, `node ~/.claude/processi-collaudo.mjs`
   → zero; one line in CLAUDE.md «Guided tests closed» (the oldest of the eight removed), record in
   `doc/guide/guided-testing.md`.
@@ -1028,9 +1027,9 @@ Throwaway files in `e2e/scratch/` (`collaudo-31-seed.ts`, `collaudo-31-contesti.
 |---|---|---|
 | CLAUDE.md — outside the two capped blocks | «React Query» section, one new bullet after «Every auth-bound query must use `enabled: !!user`» (new bullet: no existing bullet covers the auth identity, the primed profile caches or the saved plans; 27 and 07 add their own bullets to this section, untouched): «- `useAuth().user` is the Firebase Auth identity, set before `users/{uid}` is read; queries cut from that document are primed by the sign-in read and wait for `profileStatus === 'ready'` (`lib/utils/user-profile-queries.ts`); saved plans are `['mealPlans', uid]` (`useSavedMealPlans`); sign-out empties the query cache — AGENTS.md § 3». Measured with node on the exact string. | **+335** (≤ 450) |
 | CLAUDE.md — «Recent Changes» | This spec's dated entry REPLACES the block's single entry (the previous spec's, which goes to `git log`); nothing is summed. Entry: «### <session date> — Faster start, fewer repeated reads» · «**Startup**: the shell draws as soon as Firebase Auth knows the account; a restored session opens its page while `users/{uid}` is read, a typed sign-in waits (`ProfileGate`); the ad-hoc, department and family caches are primed by that one read» · «**Planner**: saved plans read once (`['mealPlans', uid]`); planner and assistant read categories through `useCategories()`» · «Measured: <C1 counts>, <C2 medians>». | the session measures new entry − replaced entry |
-| CLAUDE.md — «Guided tests closed» | New first line: «- **<session date> — Startup reads**: reads 2/2/≥4/3 → 1/1/1/1, shell <C2 (a) before → after>; tour <outcome>; first access and the error banner covered by Jest/E2E only»; the oldest of the eight lines the block holds at that moment is removed (its full record is already in `doc/guide/guided-testing.md`), so the block keeps 8. | ≈ 0 |
+| CLAUDE.md — «Guided tests closed» | New first line: «- **<session date> — Startup reads**: reads 2/2/≥4/3 → 1/1/1/1, shell <C2 (a) before → after>; phase F <outcome>; first access and the error banner covered by Jest/E2E only»; the oldest of the eight lines the block holds at that moment is removed (its full record is already in `doc/guide/guided-testing.md`), so the block keeps 8. | ≈ 0 |
 | AGENTS.md | (1) Quick Reference row «React Query + user null» (`:56`), starting from the text spec 27 leaves: «\| React Query + user null \| Query runs before auth is ready; a disabled query shown as "no data" \| Always add `enabled: !!user` (and `!!recipeId` where needed), and pass the same `enabled` to `queryView()`: a disabled query is `'loading'`, never an empty state \|». 27's text stays whole; the fix cell gains, before its closing `\|`: «; a query cut from `users/{uid}` also waits for `profileStatus === 'ready'` and takes its key and selector from `lib/utils/user-profile-queries.ts` (primed by the sign-in read)» (+176). (2) § 3 query-key table, starting from the text specs 17 and 25 leave (17 rewrites the `['categories', uid]` row, 25 names `cookingSessionsQueryKey`/`cookingHistoryQueryKey`; this spec edits other rows): rows `['familyProfile', uid]` and `['adHocShopping', uid]` each gain «; primed at sign-in» at the end of their usage cell (+19, +19); new row «\| `['departmentOverrides', uid]` \| "Sposta in reparto…" overrides (on `users/{uid}`; primed at sign-in) \|» (new row: no existing row covers this key) (+106); new row «\| `['mealPlans', uid]` \| Saved plans (`useSavedMealPlans`); invalidated on create, copy, replace, delete and when a plan is found gone \|» (new row: no existing row covers it) (+137). (3) `:217` «Stale time: 2min global, 5min for familyProfile.» (no earlier spec rewrites it) → «Stale time: 2min global (`['mealPlans', uid]` included), 5min for familyProfile. Sign-out empties the cache (`removeQueries()` in the auth listener).» (+101). (4) «Cooking History» paragraph (`:191`), starting from the text spec 25 leaves («…append-only event created by `Termina cottura`, or by «Ricomincia» on a legacy `pantryDeducted` session (`finalizeCookingTx`, no stock change). Statistics read only from `cooking_history`.»): appended «Statistics read the whole history in one query (accepted 2026-12-10: one read per completed cooking per visit past staleTime; revisit with a per-recipe counter beyond ~1,000 entries).» (+184). Every change is a rewrite in place or a declared new row. | net **+742** |
-| doc/guide/guided-testing.md | (1) Trap `:141` (no earlier spec rewrites it) «A seed that writes `users/{uid}` by hand must include the `uid` field: `auth-context` builds the app's `user` from that DOCUMENT…» → «A seed that writes `users/{uid}` by hand includes the `uid` field, like first access writes it. The app's `user` is the Firebase Auth identity (its `displayName` feeds the greetings), so a test user gets its name on the Auth account; the profile feeds the family, ad-hoc and department data (2026-09-17, rewritten with the startup-reads change).» (+50). (2) Pieces list, new entry (new entry: no existing entry covers read counting): «`recordFirestoreReads(page)` (`e2e/support/backend.ts`) counts reads on the wire: one Listen target per `getDoc`/`getDocs`, parsed from the WebChannel POST bodies (`e2e/support/listen-targets.ts`). Identical reads in flight at the same moment share one target, so two queries mounted in one render count once; a read that already finished is not shared.» (+356). (3) Closed-test record of this guided test (C1 counts, C2 medians, C3 statistics numbers, tour outcome) (+~700). | net **≈ +1,100** |
+| doc/guide/guided-testing.md | (1) Trap `:141` (no earlier spec rewrites it) «A seed that writes `users/{uid}` by hand must include the `uid` field: `auth-context` builds the app's `user` from that DOCUMENT…» → «A seed that writes `users/{uid}` by hand includes the `uid` field, like first access writes it. The app's `user` is the Firebase Auth identity (its `displayName` feeds the greetings), so a test user gets its name on the Auth account; the profile feeds the family, ad-hoc and department data (2026-09-17, rewritten with the startup-reads change).» (+50). (2) Pieces list, new entry (new entry: no existing entry covers read counting): «`recordFirestoreReads(page)` (`e2e/support/backend.ts`) counts reads on the wire: one Listen target per `getDoc`/`getDocs`, parsed from the WebChannel POST bodies (`e2e/support/listen-targets.ts`). Identical reads in flight at the same moment share one target, so two queries mounted in one render count once; a read that already finished is not shared.» (+356). (3) Closed-test record of this verification (C1 counts, C2 medians, C3 statistics numbers, phase F outcome) (+~700). | net **≈ +1,100** |
 | WORKFLOW.md § 3 | «Test identities» paragraph (`:257`), one sentence appended: «`recordFirestoreReads(page)` counts the reads a page makes on the wire.» (+72). `Browser tests:` line, starting from the text spec 30 leaves: the whole-run figures replaced by the measured ones (±0). § 3 stays under its 12,000-character ceiling. | **+72** |
 | Draft Release Temp.md | 🔧 Improvements, two new entries (new entries: no existing entry covers startup or the saved plans): «- Faster start: the app's frame appears as soon as you are signed in, pages start loading at once, and your profile is read once instead of up to three times.» (+159) · «- The Meal Planner no longer reloads all saved plans at every week change or return to the page, and the Planner and the AI Assistant share the categories already loaded.» (+171). | **+330** |
 | Code comments | `auth-context.tsx` docblock; `ProfileGate`; `user-profile-queries.ts` CHECKLIST; `useSavedMealPlans`; `useMealPlanner` CHECKLIST (5); `useFamilyProfile` header (key from the module); `protected-route.tsx` comment on the banner's «Esci» (unsaved assistant work asks first); `e2e/support/backend.ts:38-44`. | — |
@@ -1131,56 +1130,13 @@ changes shared contracts (27's auth context, 04's `AiAssistantContext`) and move
 key; medium is enough
 because every piece is specified with code and each criterion has a red-capable test.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/31-startup-reads-performance.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/31-startup-reads-performance.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/31-startup-reads-performance.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 31 nella tabella dell'indice passano a «implemented <data>»
-```

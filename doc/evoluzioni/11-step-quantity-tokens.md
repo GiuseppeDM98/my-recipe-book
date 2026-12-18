@@ -195,9 +195,9 @@ Owner (applicable):
   check matters more.
 - **D53 (2026-12-10)** — pesca/pesce: «Sì, separali». The render's stem check must not let
   «pesce» hide the name of Pesche: it compares stems on one word only (adopted 5).
-- **D61 (2026-12-10)** — real Anthropic calls for guided tests are authorized only to specs
+- **D61 (2026-12-10)** — real Anthropic calls for verifications are authorized only to specs
   01 (2), 02 (11) and 03 (2): this spec makes none; the reorganize sanitizer is proven in
-  Jest and the «Organizza in sezioni» dialog stays out of the tour (section 7).
+  Jest and the «Organizza in sezioni» dialog stays out of phase F (section 7).
 
 Adopted by the planner (reversible):
 - Recorded in the series index § 4: «token orfano nei passi → non si mostra nulla (il form rimette
@@ -977,7 +977,7 @@ Kept unchanged: all `applySectionAssignments`, `hasNamedSections`,
 ### Component / renderHook
 None: the form changes are three call sites of tested pure functions, proven end to end
 below. The two cooking-page labels call the tested `renderStepLabel`; their wiring is
-checked by eye in phase F item 5 (a timer chip is page appearance only, no Firestore
+checked on the capture of phase F item 5 (a timer chip is page appearance only, no Firestore
 effect to assert on).
 
 ### E2E — `e2e/auth-recipes.spec.ts` (owner user of the file, recipes seeded per test)
@@ -1015,7 +1015,7 @@ wall time.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Prerequisites: collaudo count at zero (`node ~/.claude/processi-collaudo.mjs`); emulators up
 (`npm run emulators`); `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev`. A throwaway
@@ -1075,14 +1075,12 @@ esistenti» + save on the same recipe changes nothing more (step 1 keeps one tok
 aside); on a copy of «Frittata fenicottero» whose steps hold no static quantity, «Adatta step
 esistenti» + save leaves every `steps[].description` as seeded.
 
-**F — Giro guidato** (at the owner's go; windows opened by
-`MSYS_NO_PATHCONV=1 node scripts/collaudo-finestre.mjs --email=… --password=… --url=…`
-with the fixture identity; the agent passes the credentials, never the owner; one item per
-message):
+**F — Prima e dopo** (obligation 5; index § 7, «Phase F»): the `collaudo` skill captures
+these items, signed in with the fixture identity (`WORKFLOW.md` § 3):
 1. `/ricette/<frittata>` — must read «Sbatti 3 uova in una ciotola.», «Aggiungi 400 g di
    pomodoro.», the padella step as three bullet lines, «Unisci e mescola.». Bug: any
    `{{qty`, «3 di uova», «pomodori pelati di pomodoro», a single merged paragraph.
-2. Same page at `--width=390 --height=844`: the bullets stay separate lines on a phone.
+2. Same page at 390×844: the bullets stay separate lines on a phone.
 3. `/ricette/<frittata>/cooking` at 4 people: «Sbatti 6 uova». Bug: «6 di uova» or 3.
 4. `/ricette/<frittata>/edit` (a fresh copy seeded before the item): remove «Pomodori
    pelati» and look at the «Anteprima step» of step 2: it must still read «Aggiungi 400 g di
@@ -1090,12 +1088,12 @@ message):
 5. `/ricette/<frittata>/cooking` at 4 people, start the timer of step 1: the chip reads
    «Sbatti 6 uova in una ciotola.» (cut at 35 characters) and, when it ends, the toast
    «Timer completato — Sbatti 6 uova in una ciotola.». Bug: any `{{qty` in chip or toast.
-Not covered by the tour: the «Organizza in sezioni» dialog (it needs a real AI answer and
+Not covered by the captures: the «Organizza in sezioni» dialog (it needs a real AI answer and
 D61 gives this spec no calls; the sanitizer is unit-tested only), dark mode (no style
 change).
 
-**G — Ripristino:** stop the windows (`--chiudi`), count at zero; stop emulators and dev
-server; delete the scratch script and `e2e/scratch/mirror/`; record the outcome (section 9);
+**G — Ripristino:** stop emulators and dev
+server, count at zero; delete the scratch script and `e2e/scratch/mirror/`; record the outcome (section 9);
 then run `npm run test:e2e` last, on the untouched tree.
 
 ---
@@ -1107,11 +1105,10 @@ then run `npm run test:e2e` last, on the untouched tree.
 - Real Anthropic calls: none (D61).
 - Order: code only; ships with the normal merge to `main` (Vercel).
 - Owner-only steps:
-  1. The tour, phase F. Expected: the five items read as stated.
-  2. Optional, after release: open each recipe listed by phase A2 (a), correct the step text
+  1. Optional, after release: open each recipe listed by phase A2 (a), correct the step text
      in «Modifica» and save. Expected: a rerun of the A2 count on a new mirror gives 0 for (a).
 - Closing measure: Jest green (count reported), `tsc` and build green, `npm run test:e2e`
-  green with 4 more tests than at session start, the § 3 line re-measured, tour done.
+  green with 4 more tests than at session start, the § 3 line re-measured, phase F done.
 
 ---
 
@@ -1125,7 +1122,7 @@ then run `npm run test:e2e` last, on the untouched tree.
 | `CLAUDE.md` «Guided tests closed» | One line added (text below), the oldest of the eight lines the block holds at that point removed (its record stays in `doc/guide/guided-testing.md`). | about ±0 |
 | `README.md` | Reorganize «Guarantees» (:1733-1737; no earlier spec of the series edits it): new bullet «A step the model leaves out takes the section of the step before it; a proposal whose steps would alternate between sections is rejected (`reorganized: false`), so a procedure is never reordered.» | +230 |
 | `Draft Release Temp.md` | «Bug Fixes»: three new bullets — adapting steps no longer corrupts numbers like «20 minuti» and never turns a time into a quantity; removing an ingredient keeps its quantity in the steps and raw codes never show, timers included; multi-line steps keep their bullets, «3 uova» reads naturally, organized sections never move a step out of order. | +700 |
-| `doc/guide/guided-testing.md` | Record of the closed guided test (phases, outcomes, what the tour did not see). | +700 |
+| `doc/guide/guided-testing.md` | Record of the closed verification (phases, outcomes, what the captures did not cover). | +700 |
 | `WORKFLOW.md` § 3 | Starting from the text spec 10 leaves: the `Browser tests:` line rewritten with the new wall time and the re-measured test count. | ±10 |
 | Code comments | `step-description.ts` header and adapt doc (in the module above); `section-assignments.ts` sanitize doc; `route.ts` :89-92 comment. | in code |
 
@@ -1173,7 +1170,7 @@ touches these paragraphs)
   - **Open / next**: steps corrupted before this release are fixed by hand from the guided
     test's list (no migration)»
 - «Guided tests closed», new first line: «- **<session date> — Step quantity tokens**:
-  <phases and outcome of the guided test>» (the session writes the actual outcome).
+  <phases and outcome of the verification>» (the session writes the actual outcome).
 
 ---
 
@@ -1241,56 +1238,13 @@ Files touched:
   recipe-form spec, the cooking-timers spec and the future AI assistant on the recipe (rubric: shared contract → Opus,
   even if small). Nothing requires high.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/11-step-quantity-tokens.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/11-step-quantity-tokens.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/11-step-quantity-tokens.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 11 nella tabella dell'indice passano a «implemented <data>»
-```

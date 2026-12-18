@@ -693,14 +693,13 @@ verification (7, phase C), under a throttled network. A timing-based tracked tes
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures: a throwaway script in `e2e/scratch/` (gitignored) on the emulators creates a user with
 invented data. Recipes «Sformato ornitorinco» (farina 500 g, uova 4, ornitorinco 30 g, sale q.b.)
 and «Crostata pangolino» (pangolino 200 g, servings 2); a current-week plan with the Crostata at
 Monday lunch for 4; an ad-hoc group for the Sformato in the «before» state of 6.5 test 4.
-Windows: `scripts/collaudo-finestre.mjs` opens them already signed in. The owner is never given
-clicks or credentials.
+Phase F is captured by the `collaudo` skill, signed in as that user (`WORKFLOW.md` § 3).
 
 - **A — Invarianza.** Expected: `npm run test` and the area run
   `npm run test:e2e -- --dev e2e/plan-shopping.spec.ts` green. On a recipe not in the list, the
@@ -728,9 +727,8 @@ clicks or credentials.
   REST `PATCH` of `users/{ownerUid}` with
   `updateMask.fieldPaths=ingredientDepartmentOverrides.fenicotter` and the intruder's ID token → 403,
   and the owner's map unchanged on an Admin read; the same request with the owner's token → 200.
-- **F — Giro guidato** (at the owner's go, before the commit; at most these four items, one per
-  message):
-  1. Detail page of the Sformato on a phone window (390×844), light theme, then dark: the button
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»; at most these four items):
+  1. Detail page of the Sformato on a phone (390×844), light theme, then dark: the button
      says «Già in lista · Aggiorna» on one line, full width. The bug would be a truncated or wrapped
      label.
   2. Tap it: the dialog's words are clear and the confirm button is not red. The bug would be a
@@ -739,9 +737,9 @@ clicks or credentials.
      be all rows unchecked.
   4. «Sposta in reparto» twice in a row on two rows: both toasts, both rows in their new
      departments.
-  Not covered by the tour: the throttled race (phase C, by script) and the 2-minute window (E2E).
-- **G — Ripristino.** Expected: emulator data dropped, the scratch script deleted, windows closed by
-  their tree, `node ~/.claude/processi-collaudo.mjs` at zero.
+  Not covered by the captures: the throttled race (phase C, by script) and the 2-minute window (E2E).
+- **G — Ripristino.** Expected: emulator data dropped, the scratch script deleted,
+  `node ~/.claude/processi-collaudo.mjs` at zero.
 
 ---
 
@@ -751,7 +749,7 @@ clicks or credentials.
 - Environment variables: none.
 - Order: code only. An old tab still open writes overrides with the old whole-map rewrite until it
   reloads. Both shapes coexist on the same field, so no data is incompatible.
-- Owner steps: none beyond the tour (phase F) and the commit OK.
+- Owner steps: none beyond the OK on the artifact.
 - Closing measure: `npm run test` green, with the new tests counted in the commit message;
   `npx tsc --noEmit` clean; `npx next build --webpack` clean; the full `npm run test:e2e` green last,
   with the § 3 `Browser tests:` line updated (test count +6, wall time measured).
@@ -796,8 +794,8 @@ Net delta per document; the session measures each file before and after.
   - «Recent Changes (Latest)»: this spec's entry replaces the one in place; the block keeps one entry.
   - «Guided tests closed»: this spec's one-liner is added and the oldest of the eight lines is removed
     (its full record already lives in `doc/guide/guided-testing.md`); the block keeps eight lines.
-- **doc/guide/guided-testing.md** — net **+450**: the record of this closed guided test (phases A-G,
-  outcome, what the tour did not see).
+- **doc/guide/guided-testing.md** — net **+450**: the record of this closed verification (phases A-G,
+  outcome, what the captures did not cover).
 - **WORKFLOW.md § 3** — net **±0**: starting from the text spec 06 leaves, the `Browser tests:` line
   gets the new count (+6 tests) and the measured wall time.
 - **Code comments**: `department-overrides.ts:17-31` replaced (4.2); `shopping-adhoc.ts:31-38`;
@@ -896,57 +894,14 @@ Files touched:
   which specs 22 and 23 will extend. Medium is enough: the pure code is already written and
   mutation-tested, and nothing calls for high.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/07-shopping-persistence-companions.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/07-shopping-persistence-companions.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/07-shopping-persistence-companions.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 07 nella tabella dell'indice passano a «implemented <data>»
-```

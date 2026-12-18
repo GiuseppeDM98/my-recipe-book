@@ -89,8 +89,8 @@ one-shot localStorage merge, AC10), and every gesture is one per-item operation.
   what the last transaction wrote; a read that resolves while a write is pending does not undo the
   write on screen. Proof: renderHook `› runs ad-hoc writes one at a time and adopts the server list`
   and `› a read that lands during an ad-hoc write does not undo it`.
-- **AC14** — `npx tsc --noEmit`, `npm run test`, `npm run test:e2e` green; guided test phases A-E
-  green, tour F closed, G done (§ 7).
+- **AC14** — `npx tsc --noEmit`, `npm run test`, `npm run test:e2e` green; verification phases A-G
+  green (§ 7).
 
 ---
 
@@ -1065,7 +1065,7 @@ item «Farina pellicano», `checked: false`), `pantryInfoById` empty `Map`, `pan
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Emulators + `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev`; throwaway scripts in `e2e/scratch/`,
 users and seeds from `e2e/support/backend.ts`; decoy words *fenicottero, ornitorinco, pellicano, airone,
@@ -1075,7 +1075,7 @@ gru*. No mirror of the personal account: the change does not depend on pre-exist
 - **A — Invarianza.** Expected: `e2e/plan-shopping.spec.ts` and `pantry-cooking.spec.ts` green unchanged;
   scaling 1000 g / 60 g; check + reload persists; «Hai già in casa» and batch «Aggiungi alla dispensa»
   still read the checked rows.
-- **B — Cambio di contesto.** Expected: on the dev server (where the tour runs, not the production
+- **B — Cambio di contesto.** Expected: on the dev server (where phase F is captured, not the production
   build of the suite), a scratch script visits `/lista-spesa`, switches week twice and returns: the
   Admin `updateTime` of the plan and of `users/{uid}` is unchanged — the new circuit is the one served.
 - **C — Comportamento nuovo.** Expected: the seven E2E above green on `--dev`, then the scratch
@@ -1088,23 +1088,22 @@ gru*. No mirror of the personal account: the change does not depend on pre-exist
 - **E — Casi negativi.** Expected: owner/intruder pair with the same `arrayUnion` transform (REST
   `commit` with `fieldTransforms.appendMissingElements` on `shoppingCheckedIds`): own plan 200, the other
   user's plan 403, owner data unchanged; same pair on `users/{uid}.adHocShoppingRecipes`.
-- **F — Giro guidato** (at the owner's go, before the commit; windows via
-  `node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture> --url=/lista-spesa`, closed
-  by the agent after each OK). Three items:
-  1. Phone width (`--width=390`), list with plan and a «Voglio preparare questo» group: ticking feels
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures
+  `/lista-spesa`, signed in as the fixture (`WORKFLOW.md` § 3). Three items:
+  1. Phone width (390×844, `video: true`), list with plan and a «Voglio preparare questo» group: ticking feels
      instant and stays after leaving the page and coming back. Bug: a tick that lags, flickers or reverts.
-  2. Same window: «Azzera spunti» clears every tick on screen, recipe groups included, and the rows moved
+  2. Same page: «Azzera spunti» clears every tick on screen, recipe groups included, and the rows moved
      to «Hai già in casa» by «Mi serve comunque» stay where they were. Bug: a tick left on, or a row
      jumping section.
-  3. The ad-hoc error banner, shown as a cropped screenshot page (one item, § 2 comparison rules), in
-     light and dark theme and on a phone in landscape: the scratch script captures `/lista-spesa` with
-     the Firestore channel aborted (`context.route` on `**/google.firestore.v1.Firestore/**`), which
+  3. The ad-hoc error banner (`inquadra` on it), in light and dark theme (`tema`) and on a phone in
+     landscape: the item's `prepara` aborts the Firestore channel on `/lista-spesa`
+     (`context.route` on `**/google.firestore.v1.Firestore/**`), which
      makes the `users/{uid}` read fail (`getDoc` rejects offline, `index.esm2017.js:17797-17805`). What
-     the owner sees: the banner «Non riesco a caricare le ricette "Voglio preparare questo"» above the
+     the capture shows: the banner «Non riesco a caricare le ricette "Voglio preparare questo"» above the
      plan block's empty state, which offline shows the fake «Nessun piano» (`getDocs` resolves from the
-     empty cache, `:17840`; heir 27, not a finding of this tour). Look at the words and the «Riprova»
+     empty cache, `:17840`; heir 27, not a finding of this phase). Look at the words and the «Riprova»
      button. Bug: wrong or alarming text, button not visible in dark mode or cut in landscape.
-  Not covered by the tour: two devices (asserted on Firestore by the AC5 and AC6 E2E); the plan-block
+  Not covered by the captures: two devices (asserted on Firestore by the AC5 and AC6 E2E); the plan-block
   banner with the recipe groups under it, unreachable offline with today's `getDocs` (asserted by
   renderHook, by the Jest `shoppingListBlocks` test and by the `ShoppingListContent` component test
   that hides «Aggiungi articolo», AC4); the rollback toast
@@ -1130,7 +1129,7 @@ gru*. No mirror of the personal account: the change does not depend on pre-exist
      gone.
 - Closing measure: `npm run test:e2e` whole run green with the new file (the count before this spec
   + 7 tests), its line
-  updated in WORKFLOW.md § 3; guided test recorded in CLAUDE.md and `doc/guide/guided-testing.md`.
+  updated in WORKFLOW.md § 3; verification recorded in CLAUDE.md and `doc/guide/guided-testing.md`.
 
 ---
 
@@ -1141,9 +1140,9 @@ gru*. No mirror of the personal account: the change does not depend on pre-exist
 | AGENTS.md | Rows `:47`, `:48`, `:49`, `:50` (debounce flush, new target in the flush, cache mirroring, fallback never re-read) are replaced, in their slot, by ONE row «Shopping list persistence = per-item operations» (symptom: a whole array written from a local copy erased another device's checks and a group added from the recipe page; fix: every action is one `shopping-state.ts` operation, optimistic + per-item Firestore + inverse on error, ad-hoc through `mutateAdHocShoppingList`; nothing writes outside a gesture except the numbered exceptions listed in the `useShoppingList` PERSISTENCE comment — «(1) one-shot localStorage merge, only when the week's key holds state»; a new exception is appended to that list and to this cell; date 2026-12-10, tests named). Row `:113` (new field through the circuit) removed: the circuit it describes is gone and the per-item row covers a new field. Row «A failed read is not an empty list» — new row: no existing row covers it (`planError`/`adHocError`; only `data === null` means no plan; the two blocks fail independently, an unreadable plan keeps the recipe groups usable — `shoppingListBlocks`). Row `:122` rewritten (the write is immediate but asynchronous: poll Firestore before `reload()`). Row `:115` fix cell extended with the plan shopping fields (`arrayUnion`/`arrayRemove`) and the transaction for arrays of objects that change (`mutateAdHocShoppingList`). Row `:114` fix cell «`withPantryIncluded` in `useShoppingList`» → «`setAdHocItemPantryIncluded` in `lib/utils/shopping-state.ts`». Paragraph `:414`: «"New FIELD on an existing persistence target", » dropped from its list of cited gotchas (row `:113` is removed). Bullets `:403` and `:410` rewritten as current rules (`:403` loses «Writes debounced 500ms (see the *flush* gotcha…)», `:410` → «writes go through `mutateAdHocShoppingList` (a transaction over the server array)»); bullet `:404` (cache mirroring) removed. | −3,000 / +1,700 → **≈ −1,300** |
 | CLAUDE.md — outside the two blocks | Firebase section: one new bullet «Shopping list writes are per item (`arrayUnion`/`arrayRemove` on the plan, `mutateAdHocShoppingList` on `users/{uid}`); never rewrite a whole shopping array; no write outside a gesture except the exceptions named in `useShoppingList` — details in AGENTS.md». | **+230** (≤ 450) |
 | CLAUDE.md — «Recent Changes» | This spec's dated entry REPLACES the one present (one entry only): shopping list written per item, recipe groups kept across pages and devices, read errors with «Riprova», «Azzera spunti» on recipe groups too (D29). | the session measures new entry − replaced entry |
-| CLAUDE.md — «Guided tests closed» | One line for this guided test added; the oldest line the block holds at that moment removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
+| CLAUDE.md — «Guided tests closed» | One line for this verification added; the oldest line the block holds at that moment removed (the block keeps the latest 8; the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
 | WORKFLOW.md § 3 | `Browser tests:` line: test count and whole-run wall time remeasured. | **±10** |
-| doc/guide/guided-testing.md | `:137` «is written with a 500 ms debounce» → «is written asynchronously, per item»; full record of this guided test in the closed list. | **+700** |
+| doc/guide/guided-testing.md | `:137` «is written with a 500 ms debounce» → «is written asynchronously, per item»; full record of this verification in the closed list. | **+700** |
 | doc/guide/pantry-matching.md | No earlier spec of the series touches this file: the edit starts from the de6e64a text. `:179-181` drop «500ms-debounced» and «`flushAll()` registration list» (the companion spec rewrites the rest of the paragraph); `:187-188` reason «(it would race with the list's debounced full-array writes)» → «(left to the shopping-list planning session)». | **−120** |
 | README.md | `:191` «— also on weeks without a meal plan» → add «(kept on that device until the week has a plan)». | **+50** |
 | Draft Release Temp.md | Bug Fixes: two entries — «Fixed recipes added with "Voglio preparare questo" sometimes disappearing from the shopping list, and a lost connection wiping them» and «Fixed check marks and added items erasing each other between two devices, and "Azzera spunti" leaving recipe-group ticks on». | **+420** |
@@ -1219,57 +1218,14 @@ canonical-key spec, the offline specs, Batch Cooking and the AI assistant reuse.
 on Opus by the rubric even at size M; medium suffices because every choice is fixed here and every
 criterion closes on a test.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/06-shopping-persistence-circuit.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/06-shopping-persistence-circuit.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/06-shopping-persistence-circuit.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 06 nella tabella dell'indice passano a «implemented <data>»
-```

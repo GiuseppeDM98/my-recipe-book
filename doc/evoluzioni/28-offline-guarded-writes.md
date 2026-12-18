@@ -272,8 +272,8 @@ Adopted here (reversible, with reason):
     hold the reads before it.
 17. **The pill shares the top-centre with react-hot-toast** (`providers.tsx:40-41`, container
     `z-index` 9999 over the pill's `z-50`): a toast covers the pill while it is shown (3.6 s default),
-    then the pill is visible again. The pill is a lasting state, the toast a passing one; the guided
-    tour (F2) judges it. The pill lives inside `.shell-stage` (`isolation: isolate`,
+    then the pill is visible again. The pill is a lasting state, the toast a passing one; phase F
+    (item 2) shows it. The pill lives inside `.shell-stage` (`isolation: isolate`,
     `globals.css:217-220`), so any open sheet or dialog (Radix portal on `body`) covers it by
     construction; the sheets carry their own waiting note.
 18. **«In cucina» delete closes only its own dialog**: the handler captures the id and clears
@@ -1117,7 +1117,7 @@ time is wrapped. The list below is what 06-27 leave in them.
   § 4.4), `pianificatore/page.tsx:683-691` (plan delete; 08's replace dialog), `ricette/[id]/page.tsx:79-87`
   (recipe delete, guarded above), `PlanStructureCard.tsx:244-272` (09 transactions: offline they fail
   before 12 s), `PantryItemQuickSheet.tsx:206-212`, `AdHocRecipeGroup.tsx:90`: no code change, they
-  inherit the unlock; the guided tour looks at one.
+  inherit the unlock; phase F captures one.
 - `useMutation` callers, read again for `networkMode: 'always'`: `usePantry.ts` and
   `useAddToAdHocShoppingList.ts` (Firestore writes: an offline mutation now runs at once and waits
   inside the SDK, tracked, instead of pausing; `isPending` is true in both cases, so no disabled state
@@ -1387,16 +1387,14 @@ one session on a double tap» keeps guarding AC1.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures (throwaway script in `e2e/scratch/`, users from `createTestUser`, decoy words): recipe
 «Crostata fenicottero» (2 servings, `farina 300 g`, `zucchine 2`, 2 steps), pantry `zucchine 4 pz`,
 pantry `farina 1 kg`, a plan with Monday lunch = the recipe, two checked list items, an ad-hoc group
-«Crostata fenicottero» with two unchecked items (06's `seedAdHocGroups`). A scratch script
-`e2e/scratch/tieni-rete.mjs` calls `openTourWindows` with 27's `afterOpen`, which installs
-`holdFirestoreTraffic` on the window's page and releases it when the file `e2e/scratch/rilascia`
-appears (the agent creates it); the owner never types a credential nor is told where to click beyond
-the item.
+«Crostata fenicottero» with two unchecked items (06's `seedAdHocGroups`). Phase F is captured by the
+`collaudo` skill (`WORKFLOW.md` § 3): in each item a `script` step holds the page's Firestore traffic with
+the same pattern as `holdFirestoreTraffic`, and the item's steps tap and wait as the item says.
 
 - **A — Invarianza.** Online: start a cooking, tick, finish with deduction; add a pantry entry; save
   «Aggiungi alla dispensa»; create a plan. Expected first: same results as before, no pill ever
@@ -1445,22 +1443,21 @@ the item.
   4. Two different products added while the first save waits: «ornitorinco» held past 12 s, «Chiudi»,
      then «pellicano» → both saved after the release, two documents (the key is per product, not per
      sheet).
-- **F — Giro guidato** (at the owner's go, before the commit; windows opened by the agent at 390×844,
-  then ≥1440 for item 2):
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»; at 390×844,
+  item 2 at 1600×1000 too):
   1. Cooking page, traffic held, «Termina cottura» tapped: what to judge — the dialog note and the
      «Chiudi»/Esc behaviour read clearly; bug = the dialog cannot be closed or the text is unclear.
-  2. The pill on the cooking page, light and dark (the owner picks «Scuro» in «Impostazioni», where
-     spec 05 put the theme picker), phone and desktop: placement under the toasts, not
+  2. The pill on the cooking page, light and dark (`tema: "dark"`), phone and desktop: placement under the toasts, not
      on the timer chips; bug = overlap or unreadable contrast.
   3. «Aggiungi alla dispensa» held past 12 s: «Chiudi» and the note; bug = trapped or note missing.
   4. Pantry add held, then re-add: the toast wording.
   5. A delete `ConfirmDialog` (`/cotture-in-corso`) held past 12 s: «Chiudi».
   6. `/lista-spesa`, ad-hoc ticks held past 12 s: the toast wording, and that further ticks feel
      normal; bug = a tick refused, or a toast per tick.
-  Not covered by the tour: real iOS Safari (beforeunload ignored by design), the installed app on
-  Android, a real lie-fi network. Whatever the tour finds becomes an assertion before the session ends.
-- **G — Ripristino.** Release traffic, close the windows with `--chiudi`, delete fixture users and data,
-  delete the `e2e/scratch/` scripts and the `rilascia` flag file,
+  Not covered by the captures: real iOS Safari (beforeunload ignored by design), the installed app on
+  Android, a real lie-fi network. Whatever phase F finds becomes an assertion before the session ends.
+- **G — Ripristino.** Delete fixture users and data,
+  delete the `e2e/scratch/` scripts,
   `node ~/.claude/processi-collaudo.mjs` count at zero, record the outcome (one line in CLAUDE.md,
   details in `doc/guide/guided-testing.md`).
 
@@ -1475,7 +1472,7 @@ the item.
   `getCookingSession`, `sessionStatus`, `e2e/offline.spec.ts`, `cutFirestore`), 08/09/10/22 as named.
   The mutations' `networkMode: 'always'` ships in this commit (handed over by 27); the ad-hoc time cap
   ships in this commit (handed over by 06). 29 comes after: 29's edits to the ad-hoc success and failure paths land in `settleAdHoc` and in `failAdHoc` (29 § 4.5, written on this shape), reached from both the early result and `onLateSettle`.
-- Owner-only steps: none beyond the guided tour (phase F) and the commit's OK.
+- Owner-only steps: none beyond the OK on the artifact.
 - Closing measure: `npx tsc --noEmit` clean; `npm run test` green including tests 1-22d; `npm run
   test:e2e` whole run green with the 7 tests appended to `e2e/offline.spec.ts` and 25's double-tap test,
   WORKFLOW § 3 «Browser tests» line rewritten with the new count and wall time.
@@ -1489,7 +1486,7 @@ the item.
 | `CLAUDE.md` | Outside the two capped blocks (+424): «Firebase» + one bullet «- A write without network waits, never fails: SDK writes in the lib doors go through `trackWrite()` (`lib/firebase/pending-writes.ts`); creations and sheet-locking writes through `runGuardedWrite()` (`lib/utils/guarded-write.ts`). Rules: AGENTS.md «Write without network»» (+272); «React Query» + one bullet «- Mutations use `networkMode: 'always'`: a paused mutation never reaches the pending-writes counter» (+100); «Confirmations and touch», first bullet, starting from the text spec 22 leaves (22 rewrites only its «Deliberate exception…» sentence, which follows the insertion point): after «…never native `confirm()`/`alert()`» + «; it becomes closable 12 s into an action that waits» (+52). The detail (keys, stopwatch, late outcomes, ad-hoc chain) lives in the AGENTS.md row, not here. «Recent Changes»: this session's entry (≈ 600: guarded writes, pending-writes pill, ad-hoc time cap, measured stopwatch) REPLACES the previous one, ≈ 0 net. «Guided tests closed»: one line in, the oldest of the 8 out, ≈ 0 net. | ≈ +424 |
 | `AGENTS.md` | (1) Quick Reference, new row next to 27's «Not read ≠ empty» (new row: no existing row covers it; 27 names this slot for it): «\| Write without network \| Offline or in lie-fi a Firestore write waits instead of failing: a live button re-sends a creation (two sessions, two pantry entries), a locked sheet traps the user, a late outcome navigates from a page already left, a stuck ad-hoc transaction holds the list's chain \| Every SDK write in the lib doors is the argument of `trackWrite()` (`write-doors.test.ts`; feeds `NetworkIndicator`, `beforeunload`). Creations and sheet-locking writes: `runGuardedWrite(key, …)`: one write per key, the 12 s stopwatch frees the UI, the key stays locked until the write settles; `onLateSettle` checks the caller's `mountedRef` (toast always, navigation only when mounted). Ad-hoc list: one key per tap, chain order kept \|» (+733). (2) Row «Cooking sessions» (`:31`), starting from the text spec 25 leaves («Duplicated if created in `useEffect`» \| «setup screen + start lock + re-read; resume via `pickResumeSession`»): problem cell → «Duplicated if created in `useEffect` or on a double tap»; fix cell → «setup screen + `runGuardedWrite('start-cooking:' + recipeId)` (survives a remount) + re-read; resume via `pickResumeSession`». Only 25's «start lock» is replaced; the re-read and `pickResumeSession` stay (+76). (3) § 4 Setup Screen Pattern (`:232-236`), starting from the text spec 25 leaves (the open flow: found → `cookingHistoryEntryExists` → `decideSessionOnOpen`; create only from the click, locked and re-reading first): «locked and re-reading first» → «locked by `runGuardedWrite('start-cooking:' + recipeId)` and re-reading first»; the rest of 25's open flow is unchanged (+50). (4) § 6 «Delight shared states», the `ConfirmDialog` bullet (`:316`; no earlier spec rewrites it, 02 adds an item elsewhere in the list and 27 rewrites the `StatusBanner` bullet above it): + «; locked while its action runs, closable («Chiudi») after `WRITE_PENDING_TIMEOUT_MS` (12 s)» (+91). | ≈ +950 |
 | `doc/guide/pantry-matching.md` | Starting from the text specs 06, 07, 10, 15, 16, 18-25 and 27 leave. «Checked items → pantry» (the bullets as 21 and 23 leave them; 27's intro sentence untouched): + «The save is `runGuardedWrite('pantry-batch:' + uid, () => storeInPantry(rows))`: one batch in flight per user, the sheet unlocks after 12 s and keeps its rows; a failed transaction wrote nothing, so a retry once the key reopens is safe» (+230). «End-of-cooking deduction» (as 21 and 25 leave it): + «`finalizeCookingTx` runs inside `runGuardedWrite('finish:' + sessionId)`: past 12 s the dialog can be closed, and a late outcome never navigates from a page the user left» (+170). | ≈ +400 |
-| `doc/guide/guided-testing.md` | «Traps», starting from the entry 27 adds (lie-fi = `cutFirestore`): + «`cutFirestore` aborts (a read that fails); `holdFirestoreTraffic` parks (a write that waits), optionally only the write stream or the transaction RPCs so the reads before it pass; release with `Promise.allSettled` of `continue()` — `setOffline` alone does not reproduce a hanging transaction» (+330). «Closed guided tests»: the record of this guided test (fixtures, phases A-G, measured stopwatch per case C1-C7) (+770). | ≈ +1,100 |
+| `doc/guide/guided-testing.md` | «Traps», starting from the entry 27 adds (lie-fi = `cutFirestore`): + «`cutFirestore` aborts (a read that fails); `holdFirestoreTraffic` parks (a write that waits), optionally only the write stream or the transaction RPCs so the reads before it pass; release with `Promise.allSettled` of `continue()` — `setOffline` alone does not reproduce a hanging transaction» (+330). «Closed guided tests»: the record of this verification (fixtures, phases A-G, measured stopwatch per case C1-C7) (+770). | ≈ +1,100 |
 | `DESIGN.md` | § 5 Components, new item after the read-failure banner 27 adds (new item: no existing component covers it): «Network pill (`NetworkIndicator`): card surface, border, Label-size text, centred at the top under the toasts and under any sheet or dialog, never interactive; «Senza rete» / «Salvataggio in attesa…»». | ≈ +250 |
 | `Draft Release Temp.md` | ✨ / 🐛 entries: «Senza rete» and «Salvataggio in attesa…» pill; no more double cooking sessions or double pantry entries from a double tap; sheets and dialogs never stuck on a save without network; a shopping-list tick without answer says so once and further ticks keep working. | ≈ +650 |
 | `WORKFLOW.md` § 3 | «Browser tests» line re-measured after the whole run (new count and wall time). | ≈ ±20 |
@@ -1558,8 +1555,8 @@ Created (identical names in later specs; the shared ones are in the series index
 Used:
 - 27: `isOfflineError(e: unknown): boolean` (`src/lib/firebase/server-read.ts`), `READ_TIMEOUT_MS`,
   `getCookingSession` on `readQuery`, the cooking page's `sessionStatus: QueryView`, `pantryReady`,
-  `e2e/offline.spec.ts`, `cutFirestore`, `openTourWindows`' `afterOpen` option (guided fixtures). 13:
-  `writeStatusAs` (guided phase E). **Handed over by 27, done here**: mutations `networkMode:
+  `e2e/offline.spec.ts`, `cutFirestore`. 13:
+  `writeStatusAs` (phase E). **Handed over by 27, done here**: mutations `networkMode:
   'always'` (`src/components/providers.tsx`).
 - 23: `storeInPantry: (rows: PantryDraftRow[]) => Promise<StoreInPantryResult>` (on
   `UseShoppingListReturn`, passed to the sheet as a prop; rejects after reverting its optimistic
@@ -1578,7 +1575,7 @@ Used:
   `commitAdHocOp` (internals: `pendingAdHocWritesRef`, `SAVE_ERROR_MESSAGE`; **replaced**: 06's per-instance
   `adHocWriteChainRef` by the module-level `adHocWriteChains`),
   `applyAdHocShoppingOp`, `invertAdHocShoppingOp`, `AdHocShoppingOp`; `seedAdHocGroups` (`backend.ts`,
-  guided fixtures). **Handed over by 06, done here**: the ad-hoc chain's time cap.
+  verification fixtures). **Handed over by 06, done here**: the ad-hoc chain's time cap.
 - 10: `PantryAddSheet` + `PantryItemForm`, `pantryFormToWriteData`, `savableCount`/`willSaveDraftRow`.
 - 19: `canonicalIngredientKey` (name unchanged). 22: `createCookingSession(recipeId, userId, servings, targets)`,
   `targetsReady`, `adHocShoppingQueryKey`. 24: `cookingTimers.pruneRecipe`, `cookingTimers.clearSession`.
@@ -1618,57 +1615,14 @@ are already written and run. Opus by the rubric: it creates shared contracts (`r
 changes a shared component (`ConfirmDialog`). Medium suffices: every choice is fixed here and every
 criterion closes on a test whose mutation is named.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/28-offline-guarded-writes.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/28-offline-guarded-writes.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/28-offline-guarded-writes.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 28 nella tabella dell'indice passano a «implemented <data>»
-```

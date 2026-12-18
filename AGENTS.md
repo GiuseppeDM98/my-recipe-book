@@ -1,10 +1,10 @@
 # AI Agent Guidelines - Il Mio Ricettario
 
-**Focus**: only gotchas that can cause >30min of debugging. For architectural context: [CLAUDE.md](CLAUDE.md). For session rules and guided testing: [WORKFLOW.md](WORKFLOW.md)
+**Focus**: only gotchas that can cause >30min of debugging. For architectural context: [CLAUDE.md](CLAUDE.md). For session rules and verification: [WORKFLOW.md](WORKFLOW.md)
 
 **Domain guides** (`doc/guide/`, read before working in that domain):
 - [pantry-matching.md](doc/guide/pantry-matching.md) — ingredient ↔ pantry engine, "Hai già in casa", checked items → pantry, end-of-cooking deduction
-- [guided-testing.md](doc/guide/guided-testing.md) — browser suite (`npm run test:e2e`), guided-test tooling, command-level traps, full record of every closed guided test
+- [guided-testing.md](doc/guide/guided-testing.md) — browser suite (`npm run test:e2e`), verification tooling, command-level traps, full record of every closed verification
 - [dipendenze.md](doc/guide/dipendenze.md) — audit record (WORKFLOW.md rule 8): open advisories with the owner's decision, how an upgrade is done
 
 ---
