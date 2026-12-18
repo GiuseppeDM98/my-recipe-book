@@ -10,19 +10,23 @@
 > first (`claude-config/prompts/WORKFLOW_STANDARD.md`) and reaches the repos from there.
 >
 > Sections 1-2 are the portable standard, identical across every repo that adopts it. Section 3 is
-> the only project-specific part: it says what "automate it yourself" and "show me the app"
-> concretely mean *here*.
+> the only project-specific part: it says what "automate it yourself" and "show the
+> before and the after" concretely mean *here*.
 
 ---
 
 ## 1. Session and collaboration rules
 
 1. **Never commit without explicit approval.** Do not run `git commit` (nor `--amend`) until the
-   owner gives the OK for that specific commit. Finish the work, summarise the diff, then ask.
-   Branches and edits need no approval — only the commit does.
+   owner gives the OK for that session's work. Finish it, show the artifact of section 2 (or, for a
+   change of documents alone, summarise the diff), then ask. Branches and edits need no approval.
+   **That one OK closes the session** (2026-12-17): commit, push, pull request, merge into the
+   integration branch, session branch deleted, as far as section 3 goes. «Ok, solo commit» stops
+   at the commit. Production is never part of it.
 
 2. **One branch per session.** Before starting implementation work, create a new branch from the
-   branch that is active at the start of the session. Check which one that is; never assume `master`/`main`.
+   branch that is active at the start of the session, or from the integration branch (section 3) if that
+   one belongs to an earlier session. Check which one it is; never assume `master`/`main`.
 
 3. **One commit per session.** Everything from a session is squashed into a single commit.
 
@@ -41,8 +45,8 @@
 6. **Figures in tests are invented and round, never the owner's** (2026-10-12). A unit-test
    fixture, an E2E decoy or a seed carries amounts like 2500, 1120, 50: the owner's real data never
    enters the repo, not even as an expected value. A copy of real data that § 3 provides for the
-   guided tour serves the tour only, and phase G removes it.
-   **Nothing of the owner's real data in a tracked file** (2026-09-20, 2026-10-15; code comments
+   captures serves them only, and phase G removes it.
+   **Nothing of the owner's real data in a tracked file or a commit message** (2026-09-20, 2026-10-15; code comments
    too since 2026-11-15): a draft, comment, critique, screenshot, fixture or example sentence takes
    invented figures and generic names, never an amount, holding, account, start date or family
    detail from the real data. A public repo has no exception; a private one may waive or narrow it
@@ -51,7 +55,8 @@
 
 7. **After an audit or an analysis, stop and wait for the owner's go-ahead** (2026-10-19). An audit,
    a review or an analysis ends with the findings; no file changes until the owner has chosen which
-   fixes to apply and in what order (through rule 5).
+   fixes to apply and in what order (through rule 5). The independent reading of section 2 is not
+   such an audit: its fixes belong to the session.
 
 8. **Dependencies: compare at session start, upgrade in a session of their own** (2026-10-26). If
    the repo has a lockfile, a session first installs from it with every server stopped (`npm ci`,
@@ -67,146 +72,124 @@
    lockfile skips this rule.
 
 9. **`SESSION_NOTES.md` is the session's temporary container** (2026-10-26). A working file in the
-   repo root, created at the start of the session and never committed. Before the closing prompt it
+   repo root, created at the start of the session and never committed. Before the documents step it
    ends with one block per thing learned: *Cosa* (what was done), *Perché* (the decision behind
    it), *Nota* (traps and measurements, dated), *Dove va a fine sessione* (`AGENTS.md`
    if it holds for the whole repo · `doc/guide/<tema>.md` if a domain lesson · `WORKFLOW.md` if a
    session rule · `CLAUDE.md` if project state · a comment at the right line if it is the why of one
-   line). The closing prompt writes every entry into its destination and deletes the file before
-   the single commit; a note that names no destination is lost. A `SESSION_NOTES.md` still on the
+   line). The documents step, which comes before the gates, writes every entry into its
+   destination and deletes the file; a note that names no destination is lost. A `SESSION_NOTES.md` still on the
    remote means a session was not closed.
 
-10. **The commit's «Model: … · effort …» line is read from the spec, never asked** (2026-11-18). A
-    session that implements a spec writes the model and effort the spec names (its prompt, or its
-    row in the series index); the one that retires it writes the SAME pair as the implementation's
-    commit (`git log`). The owner is asked only when no spec is behind the session or it ran at
-    another model or effort.
+10. **The commit's «Model: … · effort …» line is never asked** (2026-11-18, 2026-12-17). A session
+    that implements a spec writes the model and effort the spec names; without a spec it writes its
+    own model, and the effort only if it knows it. The owner says so if they changed either.
 
 ---
 
-## 2. Guided verification (*collaudo guidato*)
+## 2. Verification (*collaudo*)
 
-When a freshly implemented feature has to be verified by hand, do **not** hand over a checklist and
-disappear. The verification is done together, in chat, one phase at a time.
+The session that writes a change verifies it whole, before its single commit (2026-12-17). **Every
+phase, A to G, is the agent's.** The owner reads one artifact at the end and answers: OK, or what to
+change. This section says what must be true; the `collaudo` skill (`~/.claude/skills/collaudo/`)
+holds the scripts and the page. Where the skill is missing (a cloud session), say so and follow this
+section by hand.
 
 ### Five obligations
 
-1. **You prepare the test data.** A throwaway script (untracked by git, deleted when the
-   verification ends) that plants **decoy words** — invented terms such as *fenicottero*,
-   *ornitorinco*, which appear nowhere else in the data. Never entered by hand.
+1. **You prepare the test data.** A throwaway script, never tracked, plants **decoy words** that
+   exist nowhere else in the data (*fenicottero*, *ornitorinco*). Where a list changes: zero, one
+   and many rows.
 
-2. **One phase per message.** Give the phase, wait for the report, then the next one. Never deliver
-   all the phases at once: it breaks their prerequisites.
+2. **Run the phases in a row**, without waiting for a go between them. Stop only for a step of the
+   closed list in obligation 4: one step per message, with the exact command or page and its
+   expected outcome.
 
-3. **State the expected outcome before running, not after** — otherwise the reading always bends to
-   fit whatever happened.
+3. **State the expected outcome before running, not after**: otherwise the reading bends to fit what
+   happened.
 
-4. **Do every check you can automate yourself, and leave the owner only what you cannot do.**
-   If the sessions are scriptable, write a throwaway script that opens a **real browser**
-   with an authenticated session — your own if the role allows it, otherwise a
-   throwaway test identity — and verify every outcome **against the database or the HTTP response,
-   never against the look of the page alone**. Report phase by phase, expected outcome first.
-   **Any automated end-to-end test that you are able to run, you run**: never declare a feature
-   verified with an automated check left unrun. Left to the owner is only what is genuinely not
-   automatable: visual and aesthetic judgement, physical hardware (a real barcode scanner), or a
-   login no script can drive (a real OAuth flow with MFA).
-   **The whole suite is launched last, when no file of the repo is left to change** (2026-11-22): a
-   run fingerprints its tree, and a file edited meanwhile kills it or
-   makes it measure a tree that is gone. Finish every edit first, the deletion of
-   `SESSION_NOTES.md` included, touch nothing in that repo until the suite reports, and run it
-   again if a file changes after. Other repos and the scratchpad may change.
-   **A long run in the background is watched, not waited on** (2026-11-25): for the full suite, a
-   build or a benchmark, a monitor reports progress **every five minutes** and **at once**
-   when a service the run needs (emulators, dev server, database) stops answering. A dead service
-   stops the run: restart both, never read the reds it left as results.
-   **A browser suite on a shared backend runs on several workers, each in its own data universe**
-   (2026-11-26): a database, project or tenant picked by the worker's index and seeded alike, never
-   accounts cloned inside one. The count is measured: the fastest whole run green twice (on a
-   hybrid CPU start from the performance cores). Above two workers the trace is kept only at the
-   one retry of a red, and a test green only there is «flaky», read like a red. No spec names the
-   backend, a parked session or another file's data by literal (one helper does) or reads what
-   another file wrote. A fixed sleep becomes a condition, unless it IS the gesture under test.
-   Nothing else runs on the machine, and the run's ports are free, while it is measured or gated;
-   the whole run on a production build, an area run on the dev server. § 3 carries the line
-   `Browser tests: workers <N> · isolation <mechanism> · whole run <wall> on <date> (<tests>
-   tests)`; `workers 1` gives its reason.
+4. **Automate every check.** Drive a real browser with a test identity, and verify against the
+   database or the HTTP response, never the look of the page alone. See a new check fail once before
+   you trust it. A guard takes the pair: one's own resource accepted, someone else's refused, same
+   shape. **Only these steps are the owner's**: production · a real login (OAuth, MFA, a protected
+   preview) · a real phone or device · a call to a paid model or service · paper · hardware or
+   secrets. A spec names the step and its reason. A text that asks more of the owner is out of date:
+   this list wins, and the session corrects it in the files it edits anyway.
 
-5. **Before dismantling, let the owner look.** When the session touched something visible, ask for
-   the OK and then walk the owner onto the dev server **with the fixtures still alive**: exact URLs,
-   under which identity, and at most **five** things to look at — for each, what must happen and
-   what would be the bug. **The tour starts at the owner's go** (2026-10-05): finish everything that
-   needs no eyes, say it is ready, and wait. **A tour the spec plans is always done, and before the
-   commit** (2026-11-14): never offered as optional, never traded for green tests, never begun
-   without the owner's go; the diff summary and the commit's OK (rule 1) follow the tour
-   (2026-11-21). The assistant opens the windows itself (2026-11-21): a before/after comparison as
-   two windows side by side, an action as the page already on it. Where obligation 4 allows it,
-   **open the page for the owner, already authenticated**: one item per message, one page at a
-   time, waiting for the outcome; two pages together only for a comparison (the same URL under two
-   identities), saying which window is which.
-   Only what a probe cannot say: layout, whether the screen says what it must say, the words,
-   whether an action gives feedback. State also **what that tour does not cover**, and never ask
-   the owner to redo by hand something already verified. Whatever the tour finds becomes an
-   assertion before the session ends: the tour does not replace the tests.
-   **The windows have a width and a way to close** (2026-11-24): a phone check opens at a FIXED
-   viewport (`viewport: { width: 390, height: 844 }`, a helper option), never `viewport: null`.
-   The helper closes the windows it opened with the
-   platform's tool (`taskkill /T /F` on Windows), sparing its own parents.
+5. **Show the before and the after in one artifact, then ask for the OK.** Before the first
+   edit, capture on the starting code every screen that will change. At the end, capture them again
+   with the same script, data, clock and widths. Use the copy of real data § 3 names, or fixtures
+   when that copy lacks the state to show. With nothing visible, the pair is a measure or an answer,
+   before and after. Captures of real data live only in the scratchpad and in the private artifact,
+   never in a tracked file.
 
-**A before/after comparison of screenshots is shown cropped, one item at a time** (2026-10-30): never
-a folder of files. The agent opens a browser window on an HTML page with BEFORE and AFTER **cropped
-to the area that changes** (one above the other; side by side for phone screenshots), **enlarged**
-when the difference is a few pixels, titled with where to look, the crop checked with a headless
-screenshot first. The message says «Comparison N of M», what changes and which side is which; the
-window rules of obligation 5 apply.
-
-**A window ends by itself, and is closed by its tree** (2026-11-09). The script that opens a visible
-browser exits when the owner closes the **page** (`disconnected` alone never fires), when the browser goes, or after a time limit — one
-wait, written **once** in a helper the throwaway scripts import. A window is closed by its root
-with the whole tree (stopping the background task kills only the shell), then the count says zero.
-**Once the owner confirms an item, the agent closes its windows** (2026-11-13; the comparison page
-too, 2026-11-21: it opens in a driven window, never in the owner's default browser): it stops the
-helper by its root, checks the count at zero and only then opens
-the next item. The owner never closes a window to move on.
-
-### Standard phases, when they make sense
+### The phases
 
 | | Phase | What it establishes |
 | --- | --- | --- |
 | **A** | Invarianza | What worked before still works |
-| **B** | Cambio di contesto | The new role/state is genuinely active |
-| **C** | Comportamento nuovo | It does what it must, and not what it must not (obligation 4) |
+| **B** | Cambio di contesto | The new role or state is really active |
+| **C** | Comportamento nuovo | It does what it must, and not what it must not |
 | **D** | Sotto la UI | The same rules hold when the route is called directly |
 | **E** | Casi negativi | Someone without rights is refused, with the right error |
-| **F** | Giro guidato | The only phase the owner executes: they look with their own eyes, fixtures still alive |
-| **G** | Ripristino | Configuration restored, fixtures removed, script deleted |
+| **F** | Prima e dopo | It looks, answers and reads right to the person who uses it |
+| **G** | Ripristino | Configuration restored, fixtures and scripts removed |
 
-### A negative test alone never proves a security guard
+Skip a phase that has no object, and say so. What a phase finds becomes a test. Phase F is three
+checks:
+- **Look**: open every pair yourself, beside probes for overflow, widths and console errors.
+- **Use**: real clicks and keys on every control that changed. It answers, or says beside itself why
+  it is off; a field keeps a long and a decimal value; the page holds still while content arrives;
+  the time from click to answer is compared with the before.
+- **Read**: list every new word, label and figure with what it counts. Recalculate each new figure
+  from the raw data, not with the app's code. An agent that has not read the spec says what it
+  understands. A rule of the owner's that the spec does not state becomes a question in the artifact,
+  with the figure beside it: two at most.
 
-It always takes the pair: **own resource** (positive control — must succeed) and **someone else's
-resource** (the test — must fail), with the same identical file or record.
+**An anomaly blocks the commit**, even seen once: a wrong figure, a lost write, a control that does
+not answer. Explain it and fix it, or put it at the top of the artifact for the owner to decide.
+Never file it as a blind spot.
 
-### Closing a verification
+### The independent reading
 
-Restore any configuration that was changed, remove fixtures and test attachments, delete the script,
-and **record the outcome somewhere that survives the session** (`CLAUDE.md` or equivalent).
+After the last change to the code, read-only agents that have not seen the conversation compare the
+diff with every criterion, decision and shared contract of the spec, and look for who else reads the
+data it changes. Another agent tries to refute each finding. Fix what stands, with its test, and have
+the fixes read again, until a round finds no runtime defect; after three rounds, what is left goes to
+the owner. The same commit moves what is still true into the guides and deletes the spec: no later
+session retires it. A step left to production stays in the series index until it is done.
 
-**No collaudo script outlives its session** (2026-11-09; the services too, 2026-11-13). `node ~/.claude/processi-collaudo.mjs` counts the
-trees of `scripts/collaudo-*` alive in the repo and the services a session starts and forgets (the
-Firebase emulators, the Next.js `dev`/`start` servers), and says whose they are: this session's
-(closed with `--chiudi`), another open session's (never touched), or unknown (named to the owner,
-closed with `--chiudi --anche-ignote` only on their yes). The count is the **first gate** of every
-repo's gate list: zero, or none starts. The standard `settings.json` runs it with `--hook` at
-`SessionEnd`; a session that dies
-without ending is caught by the next gate and by the count at every session start
-(`prompts/01_SESSION_START.md`).
-*A verification that was not recorded counts as not done.*
+### The suite and every long run
 
-**The outcome is one line, the signals are not** (2026-10-19). In `CLAUDE.md` the session's status
-entry says what was done, where it is documented, what is open and what comes next; it replaces the
-previous one. The session's signals — type-check, test counts, E2E runs, flakes, skipped phases, the
-guided tour's walk and findings (2026-10-23) — go in the commit message and, where they teach
-something, in the area's guide, never in `CLAUDE.md`, which is injected into every turn: of the
-tour it keeps only the outcome, done and closed or what is left open.
+**Documents first, suite last** (2026-11-22). Finish every edit, documents included, before the
+gates. Change nothing in the repo while the suite runs; if a file changes after, run it again.
+**One launcher, one waiter** (2026-12-17): the skill's `corsa.mjs` runs it in view in the Terminal
+panel, output not redirected; its wait, in the background, ends when the run ends, dies, goes silent
+or loses a service. Write no other wait. Reds that follow a dead service are not results.
+**A browser suite on a shared backend gives each worker its own data** (2026-11-26): a database,
+project or tenant picked by the worker's index and seeded alike. Specs name no backend or session by
+literal (one helper does), read nothing another file wrote, wait on conditions and not on time; the
+trace is kept only on a retry; the whole run uses a production build. The worker count is measured,
+and a test green only at its retry is read like a red. § 3 carries the line `Browser tests: workers <N> ·
+isolation <mechanism> · whole run <wall> on <date> (<tests> tests)`; `workers 1` gives its reason.
+Nothing else runs on the machine while the suite is measured or gated.
+
+### The artifact
+
+One private page in plain words, checked at 1280 and 390 before it is shown, its link in the last
+message. In this order: what is asked of the owner and what could go wrong · what changes, for whom
+and from when · what needs the owner's eye (words, figures, look) · the pairs, most important first,
+identical ones counted in one line · the defects found · the phases · **what was not covered, and who
+covers it** · the steps left to the owner. If the owner asks for a change, capture again the pairs it
+touches and update the same page: the capture and seeding scripts stay in the scratchpad until the commit.
+
+### Closing
+
+`node ~/.claude/processi-collaudo.mjs` is the first gate (2026-11-09): zero, or none starts. Close
+only what this session started; another session's processes are never touched, unknown ones only on
+the owner's yes. The outcome is one line in `CLAUDE.md`; the signals, with one line on the defects
+found and by whom, go in the commit message. *A verification that was not recorded counts as not
+done.*
 
 ---
 
@@ -291,30 +274,29 @@ its own at the end, per the protocol. The suite ignores that folder: a scratch s
 with `PLAYWRIGHT_BASE_URL` set to the session's dev server, or with `E2E_SCRATCH=1`
 through the runner. What outlives a session is tracked: the suite (`e2e/*.spec.ts`,
 `e2e/run.mjs`, `e2e/support/`), the mirror pair (`e2e/mirror-dump.mjs`,
-`e2e/mirror-load.mjs`, 2026-09-17) and the tour-window helper
+`e2e/mirror-load.mjs`, 2026-09-17) and the live-window helper
 `scripts/collaudo-finestre.mjs` (2026-12-06) — named `collaudo-*` so that
 `processi-collaudo.mjs` counts a window left open.
 
-**Guided tour (obligation 5)**: the app has neither CI nor a preview environment (no
-`.github/workflows` folder), so the local dev server is the only way to show the live
-UI.
+**Before and after (obligation 5)**: the app has neither CI nor a preview environment (no
+`.github/workflows` folder), so the captures are taken on the local dev server.
 - Start it with `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev` (Next.js,
   default port `:3000`, overridable with `-p`) while `npm run emulators` runs in
   another terminal — the same pair of commands as the automated guided test, so the
   dev server sees the same data seeded by the script.
-- **How the user gets there already authenticated**: the assistant opens the windows
-  with `node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture>
-  --url=/<page> [--url=…] [--width=390] [--minutes=N]` (from Git Bash prefix
-  `MSYS_NO_PATHCONV=1`): visible Chromium, signed in through the real login form as the
-  user the seed created, on the exact page, at 1600x1000 or at a phone width. The user
-  only looks; URL and credentials are never dictated. The windows end by themselves when
-  the user closes them or at the time limit; `--chiudi` closes what is left, and the
-  collaudo count must be back to zero before the gates.
+- **What the owner sees**: the `collaudo` skill captures the before and the after on that
+  server, signed in through the real login form as the user the seed created, at 1600x1000
+  and at a phone width; the owner reads the artifact, not a live window. Only if the owner
+  asks to see a page live, the assistant opens it with `node scripts/collaudo-finestre.mjs
+  --email=<fixture> --password=<fixture> --url=/<page> [--url=…] [--width=390]
+  [--minutes=N]` (from Git Bash prefix `MSYS_NO_PATHCONV=1`): URL and credentials are
+  never dictated, `--chiudi` closes what is left, and the collaudo count must be back to
+  zero before the gates.
 - **Roles**: the app has no per-role views (no `role`/`isAdmin` field in the data
   model) — every authenticated user sees the same UI, isolated by `userId`. So there
   is no "view the user can't open with their own account" to reach with a different
   identity. In the emulators, however, the personal account exists only if the
-  guided test mirrored it (see above): in that case the guided tour uses it (same
+  guided test mirrored it (see above): in that case the captures use it (same
   email, local password chosen by the script); otherwise the test account created by
   the seed. Any specific data state a guided test needs is always created by the
   script, in the emulator, never on the production account.
