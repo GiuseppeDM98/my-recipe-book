@@ -859,25 +859,25 @@ E2E, new file `e2e/shopping-pantry-allocation.spec.ts` (helpers: `createTestUser
 - `an intruder cannot mark another user's rows as added` — `writeStatusAs(intruder, 'meal_plans/<plan id>', { shoppingStoredIds: … })` (spec 13) → 403, the owner's → 200, the owner's fields as before the denied write. Red if the status is not asserted on both sides.
 Sheet flows at 390 px and 1440 px.
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
-Emulators, invented fixtures written by the throwaway script `e2e/scratch/collaudo-allocazione.ts` through `e2e/support/backend.ts` (decoy words «lontra», «axolotl»), one user the script creates. Pantry «Spaghetti lontra» 300 g, «Burro axolotl» 60 g; current week: Monday lunch «Pasta della lontra» (spaghetti lontra 500 g, legacy slot), Tuesday and Friday dinner «Zuppa della lontra» for 2 (ceci lontra 250 g a meal), `cookedSlotKeys` with Tuesday's key, Wednesday lunch «Frittata axolotl» (uova axolotl 2); ad-hoc group «Timballo axolotl» with «Spaghetti lontra 400 g», «burro axolotl 50 g», «burro axolotl 30 g»; next week: a plan with «Insalata axolotl» alone (no cooked mark, no ingredient shared with another row), pantry «Lattuga axolotl» 1 pz. Windows opened already signed in with `node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture> --url=/lista-spesa` (prefix `MSYS_NO_PATHCONV=1` from Git Bash); no click and no credential dictated. One phase per message, expected outcome first, every check on Firestore.
+Emulators, invented fixtures written by the throwaway script `e2e/scratch/collaudo-allocazione.ts` through `e2e/support/backend.ts` (decoy words «lontra», «axolotl»), one user the script creates. Pantry «Spaghetti lontra» 300 g, «Burro axolotl» 60 g; current week: Monday lunch «Pasta della lontra» (spaghetti lontra 500 g, legacy slot), Tuesday and Friday dinner «Zuppa della lontra» for 2 (ceci lontra 250 g a meal), `cookedSlotKeys` with Tuesday's key, Wednesday lunch «Frittata axolotl» (uova axolotl 2); ad-hoc group «Timballo axolotl» with «Spaghetti lontra 400 g», «burro axolotl 50 g», «burro axolotl 30 g»; next week: a plan with «Insalata axolotl» alone (no cooked mark, no ingredient shared with another row), pantry «Lattuga axolotl» 1 pz. Phase F is captured by the `collaudo` skill, signed in as that user (`WORKFLOW.md` § 3). The phases in a row, expected outcome first, every check on Firestore.
 - **A — Invarianza.** Expected: `e2e/plan-shopping.spec.ts` green unchanged; next week's list (no cooked mark, no shared ingredient) has the same rows, badge texts and «Hai già in casa» rows as the same script reads on the commit this spec's branch starts from (compared row by row); a check made there survives a reload.
 - **B — Cambio di contesto.** Expected: «Per ricetta» and «Per reparto» show the same captions on the same rows and park the same rows; spec 22's «Già cucinato» holds what it held before this spec; on a week with no plan the ad-hoc rows keep their allocation and their marks (the group does not depend on the week); the sheet «Aggiungi alla dispensa» prefills the same amounts at 390 px and at 1440 px.
 - **C — Comportamento nuovo.** Expected, by script and a headless browser: (1) the plan row «spaghetti lontra» reads «mancano 200 g», the ad-hoc row «Resta in dispensa: 0 g · mancano 400 g»; (2) «burro axolotl 50 g» is parked, «burro axolotl 30 g» reads «Resta in dispensa: 10 g · mancano 20 g»; (3) the ceci row reads «Ancora da cucinare: 250 g» and, checked and saved from the sheet, creates the pantry entry with 250 g; (4) both spaghetti rows checked and saved from the sheet → pantry 900 g, the rows still visible read «Già messo in dispensa», the button «Aggiungi alla dispensa» is gone after a reload; (5) the uova row checked at «2», then the script adds a Thursday dinner with the same recipe → after a reload the row is unchecked with «Spuntato con 2: ora ne servono 4», one tap re-checks it; (6) the last item of a second ad-hoc group removed → the group is gone.
 - **D — Sotto la UI.** Expected, Admin SDK reads after C: «Spaghetti lontra» `qty` 900; the plan's `shoppingStoredIds` holds exactly the spaghetti row id and loses it after a tap on that row; `shoppingCheckedQuantities` holds the uova row id with «4» after the re-check and no entry for an unchecked row; the ad-hoc spaghetti item has `storedInPantry: true` and no item anywhere has `storedInPantry: false`; the new «ceci lontra» entry has `qty` 250, not 500.
 - **E — Casi negativi.** Expected: (1) the intruder's `writeStatusAs` (spec 13) on the fixture user's plan with `shoppingStoredIds` → 403, the owner's same write → 200, the owner's fields unchanged after the denied one; (2) two browser contexts with the sheet open on the same checked ad-hoc row, both save → the entry grows once, the second context shows «Già aggiunti alla dispensa da un altro dispositivo: non li ho contati di nuovo.»; (3) a pantry entry deleted by the script between the opening of the sheet and the save → the other rows are saved, the toast of spec 21 names one product no longer in the pantry, the row of the deleted entry has no stored mark.
-- **F — Giro guidato** (at the owner's go; one item per message, the window closed after each OK). At most four:
-  1. `/lista-spesa` at `--width=390`, «Per ricetta», before any save: the two spaghetti captions of C1 and the burro caption of C2. Bug: a caption cut or overlapping the quantity, or both spaghetti rows in «Hai già in casa».
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). At most four:
+  1. `/lista-spesa` at 390 px, «Per ricetta», before any save: the two spaghetti captions of C1 and the burro caption of C2. Bug: a caption cut or overlapping the quantity, or both spaghetti rows in «Hai già in casa».
   2. The same list after the script saved the spaghetti rows: «Già messo in dispensa» under the checked rows. Bug: the button «Aggiungi alla dispensa» still counting them.
   3. The uova row of C5 before the tap: unchecked, with «Spuntato con 2: ora ne servono 4». Bug: the row struck through, or the caption hard to tell from the pantry caption.
   4. `/lista-spesa` at 1440 px in the dark theme: the captions, and an ad-hoc group with no items reading «Nessun ingrediente da comprare» with its trash icon. Bug: unreadable muted text, a «0/0» counter.
-  Not covered by the tour: the two-device save and the deleted entry (E, scripted), the alias case (E2E).
-- **G — Ripristino.** Fixtures and the scratch script deleted, `--chiudi` on the windows, emulators stopped, `node ~/.claude/processi-collaudo.mjs` at zero; the record in `doc/guide/guided-testing.md` and one line in CLAUDE.md «Guided tests closed» (the oldest of its 8 lines leaves).
+  Not covered by the captures: the two-device save and the deleted entry (E, scripted), the alias case (E2E).
+- **G — Ripristino.** Fixtures and the scratch script deleted, emulators stopped, `node ~/.claude/processi-collaudo.mjs` at zero; the record in `doc/guide/guided-testing.md` and one line in CLAUDE.md «Guided tests closed» (the oldest of its 8 lines leaves).
 
 ## 8. Rollout
 
-One squashed PR after 22. No rules or index deploy (owner-only rules without field lists). Environment variables: none. No migration: every new field is lazy (absent = empty). Old checks have no recorded quantity and keep today's behaviour until re-checked. Rows saved before release have no stored mark: the first release can offer them once more — stated in the release notes. Owner-only steps: the guided tour and the merge OK. Closing measure: `npm run test` green, `npx tsc --noEmit` clean, `npx next build --webpack` clean, `npm run test:e2e` whole run green with the new file; WORKFLOW §3's `Browser tests:` line re-measured (net ±10 characters).
+One squashed PR after 22. No rules or index deploy (owner-only rules without field lists). Environment variables: none. No migration: every new field is lazy (absent = empty). Old checks have no recorded quantity and keep today's behaviour until re-checked. Rows saved before release have no stored mark: the first release can offer them once more — stated in the release notes. Owner-only steps: none beyond the OK on the artifact. Closing measure: `npm run test` green, `npx tsc --noEmit` clean, `npx next build --webpack` clean, `npm run test:e2e` whole run green with the new file; WORKFLOW §3's `Browser tests:` line re-measured (net ±10 characters).
 
 ## 9. Documentation
 
@@ -900,7 +900,7 @@ Net deltas per document; the session measures each file before and after.
 - `Draft Release Temp.md` — net **+900**: one entry: shared stock between plan and «Voglio preparare questo», «Già messo in dispensa», grown rows reopened, the one-time re-offer of rows saved before the release.
 - `README.md` — net **+250**: :193 («"Hai già in casa"») and :194 («Stock hints»), untouched by the earlier specs, rewritten: the stock is shared among the rows that use it («Resta in dispensa: 0 g · mancano 400 g»), and items already added to the pantry are remembered.
 - `WORKFLOW.md` §3 — net **±10**: the `Browser tests:` count line only.
-- `doc/guide/guided-testing.md` — net **+700**: the closing record of the guided test.
+- `doc/guide/guided-testing.md` — net **+700**: the closing record of the verification.
 - Code comments: `allocatePantryStock` and `buildPantryDemands` docs (§4.2), `useShoppingList.ts` DATA FLOW gains «allocatePantryStock shares the stock», `AddCheckedToPantrySheet.tsx` :51-52.
 
 ## 10. Out of scope
@@ -949,57 +949,14 @@ Files touched: `src/types/index.ts`, `src/lib/constants/meal-types.ts`, `src/lib
 
 **L** — shared contracts (matcher, aggregator, 06/08/21/22 signatures), persisted schema on two collections, a new transaction with 21's retry. **Opus 5.5 · medium**: shared contracts and schema; no performance or security trade-off that would warrant high.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/23-pantry-allocation-list.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/23-pantry-allocation-list.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/23-pantry-allocation-list.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 23 nella tabella dell'indice passano a «implemented <data>»
-```

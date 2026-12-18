@@ -134,7 +134,7 @@ department the list shows.
   of the pantry): no dialog, no write, the banner from `finishCookingErrorMessage` («Serve la connessione per
   terminare la cottura: non è stato salvato nulla. Riprova quando sei online.» for `unavailable`). The same
   holds when the transaction itself fails offline. Proof: Jest «rethrows an unavailable error and writes
-  nothing»; guided phases C3 (offline before «Termina cottura») and C3b (offline inside the transaction); the pantry
+  nothing»; phases C3 (offline before «Termina cottura») and C3b (offline inside the transaction); the pantry
   re-read branch: spec 27's `cooking/page.test.tsx` test 4.
 - **AC10** — Editing a pantry entry («Modifica prodotto») writes only the fields the user changed: changing the
   expiry keeps a qty recorded elsewhere since the sheet opened. Proof: Jest `pantry-form.test.ts`
@@ -1300,7 +1300,7 @@ ornitorinco» 200 g; pantry «airone» 10 pz. Each test touches only its own ent
    session gone. Red if: the legacy check goes in `handleFinishCooking` AND in the transaction (dialog appears /
    qty drops); the open path skips or drops a `pantryDeducted` session (setup screen, a second session).
 
-The stop on a failed read (§ 3 point 19): in this spec guided phase C3 pins the session-check branch (offline,
+The stop on a failed read (§ 3 point 19): in this spec phase C3 pins the session-check branch (offline,
 `isCookingSessionOpen` rejects first; red if the `catch` of `handleFinishCooking` goes on to `setDeductionRows`
 or `finalizeCooking`), and C3b pins the transaction. The pantry re-read branch has no red/green here:
 `getPantryItems` reads through `getDocs`, which offline answers from the cache instead of rejecting. Spec 27
@@ -1320,13 +1320,12 @@ when the pantry cannot be re-read at Termina» is that branch's red/green.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures (throwaway script `e2e/scratch/collaudo-scorta.ts`, decoy words, emulators, own user «collaudo-scorta»):
 recipe «Sformato fenicottero» (2 porzioni: fenicottero 2, farina 500 g), pantry fenicottero 5 pz, farina 1 kg,
 «airone» 10 pz; ad-hoc group «Torta pellicano» with checked «melanzane 500 g» and «cardo ornitorinco 500 g»
-(pantry 200 g). Windows opened with `scripts/collaudo-finestre.mjs` (already signed in, closing by themselves);
-no click or credential dictated.
+(pantry 200 g). Phase F is captured by the `collaudo` skill (`WORKFLOW.md` § 3).
 
 - **A — Invarianza.** Expected: `e2e/pantry-cooking.spec.ts` 3/3 green; a cooking with no pantry match ends with
   «Piatto completato…» and one history document; «Aggiungi alla dispensa» on an existing entry still says «1
@@ -1353,15 +1352,15 @@ no click or credential dictated.
 - **E — Casi negativi** (pair, same file). Own entry «airone» and an entry of a second throwaway user in the same
   `applyStockChanges` call. Expected: own entry updated; the foreign id lands in `skipped` (`missing`), its
   document byte-identical (Admin read before/after); no foreign write ever succeeds.
-- **F — Giro guidato** (owner's go, at most three items, one at a time):
-  1. Two windows side by side at 390 px on the same cooking, both on «Termina cottura» dialog; the right one
-     confirms after the left (the script drives the left). Look: the right window says «Questa cottura è già
-     stata chiusa altrove.» and lands on «In cucina»; bug: an error banner or a second deduction shown.
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»; at most three items):
+  1. Two pages of the same session at 390 px on the same cooking, both on the «Termina cottura» dialog: a
+     `script` step opens the second page and confirms there first, then the captured page confirms. Look: the
+     captured page says «Questa cottura è già stata chiusa altrove.» and lands on «In cucina»; bug: an error banner or a second deduction shown.
   2. `/lista-spesa` → «Aggiungi alla dispensa»: look at the «melanzane» card. Expected: category «Verdura»
      preselected; bug: «Altro».
   3. `/dispensa` → «airone» (10 pz) → «Consumato». Expected: the quick sheet closes and the row says 9 pz;
      bug: no feedback or a wrong number.
-  Not covered by the tour: the offline banner (C3, C3b, scripted), the legacy session (E2E 3).
+  Not covered by the captures: the offline banner (C3, C3b, scripted), the legacy session (E2E 3).
 - **G — Ripristino.** Fixtures removed, scratch script deleted, `processi-collaudo.mjs` count zero, record in
   `doc/guide/guided-testing.md` and the one-line entry in CLAUDE.md «Guided tests closed» (the block's oldest line
   removed, § 9).
@@ -1373,9 +1372,9 @@ no click or credential dictated.
 - Firestore rules: none. Indexes: none. Environment variables: none.
 - Order: code only; deploy as usual. Old open tabs keep the old four-step finish until reloaded; the new code
   reads their `pantryDeducted`.
-- Owner steps: none beyond the guided tour's go (F).
+- Owner steps: none beyond the OK on the artifact.
 - Closing measure: `npm run test` green, `npx tsc --noEmit` exit 0, `npx next build --webpack` green, `npm run
-  test:e2e` whole run green with the 6 new tests, guided phases A-G recorded.
+  test:e2e` whole run green with the 6 new tests, phases A-G recorded.
 
 ---
 
@@ -1385,10 +1384,10 @@ no click or credential dictated.
 |---|---|---|
 | CLAUDE.md — outside the two capped blocks | «Pantry matching», starting from the text specs 18 and 19 leave: bullet `:142` keeps 18's and 19's text and only its sentence «Write aliases only with `addPantryItemAlias()` (`arrayUnion`)» becomes «Write aliases only with `arrayUnion` (`addPantryItemAlias()`, or `StockChange.addAliases` inside `applyStockChanges()`)» (+58). Bullet `:144` (no earlier spec of the series rewrites it) → «Every stock write goes through `applyStockChanges()`: deltas applied in a transaction to the qty read there, never an absolute qty from the cache; the pantry form writes only the changed fields» (+101). Bullet `:145` (no earlier spec rewrites it) → «End a cooking only through `finalizeCookingTx()`: ONE transaction (session guard → stock + aliases → history with `entryId` = session id → session delete); a session already gone = `'already-finished'`, nothing written; `pantryDeducted` is legacy, read only» (+137). New bullet after `:146` (new: no existing bullet covers the prefill; spec 20 rewrites `:146` and this one sits below it) «A new entry from «Aggiungi alla dispensa» is prefilled with the list's department (`classifyIngredientDepartment`)» (+117). «Database Collections» `:256` comment «(+ pantryDeducted once the stock was scaled)» → «(pantryDeducted: legacy, read only)» (−9). The rules on a failed read at «Termina cottura» and on the half-way legacy session live in AGENTS.md `:240` and in the guide, not here. Measured with node on the exact strings. | +404 (≤ 450) |
 | CLAUDE.md — «Recent Changes» | This spec's dated entry (≤ 500 characters: pantry stock written as deltas in a transaction, the end of a cooking in one transaction and never twice, new entries from the list in their department, the pantry form saving only changed fields) REPLACES the block's single entry, which goes to `git log`; nothing is summed. | new entry − replaced entry |
-| CLAUDE.md — «Guided tests closed» | One line for this guided test added; the oldest line the block holds at that moment removed, so it keeps the latest 8 (the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
+| CLAUDE.md — «Guided tests closed» | One line for this verification added; the oldest line the block holds at that moment removed, so it keeps the latest 8 (the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
 | AGENTS.md | No earlier spec of the series rewrites `:116`, `:117`, `:240` or `:414` (spec 12 extends `:238`, the line above `:240`, and is left as it is). Row `:116` «Two updates on one doc in a `writeBatch`» rewritten in its slot as «Stock written as an absolute qty» \| «Writing `qty = cached ± delta` from the React Query copy (up to 2 min old, longer during a cooking) erases a purchase or a consumption recorded on another device meanwhile, with no error» \| «`applyStockChanges` with `StockChange` deltas (`add`/`subtract-clamp`/`scale`/`set`) applied in a transaction to the qty read there; changes on one document composed into ONE update by `composeStockWrite` (2026-12-10, `pantry-stock.test.ts`, `pantry.test.ts`)» (the accumulation-per-document fix of the old row lives on inside `composeStockWrite`). Row `:117` «Retried multi-write completion» rewritten in its slot as «Multi-write completion» \| «Separate commits for stock, flag, history and delete: a reload or a second device between two of them deducted the stock twice and rewrote the history's `completedAt`» \| «One transaction that reads the session first (`finalizeCookingTx`): the first device deletes it, the second gets `'already-finished'` and writes nothing (2026-12-10, `cooking-finalize.test.ts`)». Paragraph `:240` «Pantry deduction at completion» rewritten: «`Termina cottura` first checks on the server that the session is still open and re-reads the pantry; if either read fails it stops, writes nothing and says why (`finishCookingErrorMessage`: `unavailable` → «Serve la connessione…»). With matches it opens `PantryDeductionDialog`; `finalizeCookingTx` then writes stock, aliases, history (`entryId` = session id) and the session delete in ONE transaction. A session already closed elsewhere (another device, abandoned, recipe deleted) gets the neutral toast «Questa cottura è già stata chiusa altrove.». A session left half-way by the old multi-step completion (`pantryDeducted: true`, no history) still opens and closes with `Termina cottura` without deducting again. The abandon path never deducts nor writes history. Details: [doc/guide/pantry-matching.md](doc/guide/pantry-matching.md#end-of-cooking-deduction).» Paragraph `:414`: in its list of gotcha names, «Two updates on one doc in a `writeBatch`» → «Stock written as an absolute qty». Each change replaces the text it names; measured with node (old `:116` 312, `:117` 463, `:240` 391 characters; new 487, 391, 898; `:414` −8). | +602 |
 | doc/guide/pantry-matching.md | Starting from the text specs 06, 07, 10, 15, 16, 18, 19 and 20 leave. «Where it lives» table as 10, 18 and 19 leave it: row «Firestore writes» → `src/lib/firebase/pantry.ts` — `applyStockChanges`, `addPantryItemAlias`; `src/lib/firebase/cooking-finalize.ts` — `finalizeCookingTx`; new row «Stock arithmetic» → `src/lib/utils/pantry-stock.ts`. Tests list as 10, 18 and 19 leave it: + `pantry-stock.test.ts` (and, outside `src/lib/utils/`, `src/lib/firebase/pantry.test.ts`, `cooking-finalize.test.ts`). The alias section as 18 and 19 leave it (18 keeps the `arrayUnion` sentence of `:60-62`): that sentence → «Write aliases only with `arrayUnion`: `addPantryItemAlias()`, or `StockChange.addAliases` inside `applyStockChanges()` (one update with the stock change on the same entry)». `:96-97` (no earlier spec rewrites it): + «Stock writes are deltas applied in a transaction, so the 2-min cache delays the DISPLAY only». `:116` (no earlier spec rewrites it) «Category `altro` (the explicit fallback …)» → «Category: the department the list shows (`classifyIngredientDepartment`: override → dictionary → nearest entry → fallback); an existing entry keeps its own, and its category and position are written only when changed in the sheet». The `:117-120` bullets as spec 10 rewrites them: the clause on several rows on one existing entry becomes «one `add` change per entry, composed in the transaction» and the reason «(two updates on one doc in a batch keep only the last)» goes. «End-of-cooking deduction» `:133-135` (no earlier spec rewrites it) rewritten: one transaction (`finalizeCookingTx`: session guard → stock + aliases → history at the session id → delete); before the dialog a server check of the session and a pantry re-read, and if either fails the finish stops with nothing written («Serve la connessione…» offline); a session gone = the neutral toast «Questa cottura è già stata chiusa altrove.»; a legacy `pantryDeducted` session stays openable and closes with «Termina cottura» without deducting; an entry deleted meanwhile is skipped; stock clamps to 0, entries are never deleted. One sentence on the pantry form (`changedPantryFields`: only the changed fields, qty and unit together) in the paragraph spec 10 adds on the pantry page. | +1,200 |
-| doc/guide/guided-testing.md | Record of this guided test (fixtures, phases, outcomes, what the tour did not cover) and the measured facts «a transaction's read of a deleted document is `permission-denied` on the emulators» and the C3b seconds and error code. | +800 |
+| doc/guide/guided-testing.md | Record of this verification (fixtures, phases, outcomes, what the captures did not cover) and the measured facts «a transaction's read of a deleted document is `permission-denied` on the emulators» and the C3b seconds and error code. | +800 |
 | Draft Release Temp.md | Bug Fixes: «La dispensa non perde più un acquisto o un consumo registrato da un altro dispositivo» · «Terminare la stessa cottura su due dispositivi scala la dispensa una volta sola e non dà errore» · «I prodotti nuovi aggiunti dalla lista finiscono nel loro reparto, non più in "Altro"» · «Modificare un prodotto in dispensa salva solo i campi cambiati». Note for the release: «Dopo l'aggiornamento ricarica le schede dell'app già aperte». | +750 |
 | WORKFLOW.md § 3 | Starting from the text spec 20 leaves: the `Browser tests:` line keeps its words, its test count (+6) and whole-run wall time are re-measured after the run. | ≈ 0 |
 | README.md, SETUP, DESIGN.md | none (flows and visuals unchanged) | 0 |
@@ -1497,57 +1496,14 @@ modules). Model **Opus 5.5 · medium**: it creates shared contracts (`applyStock
 transactions. Medium is enough: the code is already written and type-checked, and every criterion is closed by
 a test.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/21-pantry-stock-transactions.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/21-pantry-stock-transactions.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/21-pantry-stock-transactions.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 21 nella tabella dell'indice passano a «implemented <data>»
-```

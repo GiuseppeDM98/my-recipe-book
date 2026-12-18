@@ -201,7 +201,8 @@ to repo and is the only part to rewrite when the tooling or those conventions ch
 
 The tooling itself (emulators, the tracked browser suite, the helpers) and its traps are
 described in [doc/guide/guided-testing.md](doc/guide/guided-testing.md); below are only
-the concrete commands and paths.
+the concrete commands and paths. «Guided test» is this repo's older name for a verification
+(2026-12-17): it stays in that guide's name and in the name of CLAUDE.md's list.
 
 **Verified commands** (`package.json`):
 - `node ~/.claude/processi-collaudo.mjs` → collaudo count, **the first gate**: zero collaudo
@@ -219,12 +220,14 @@ the concrete commands and paths.
   Firebase emulators on the demo project `demo-ricettario` and Playwright starts the app on
   a **production build** (`next build --webpack` + `next start`, port 3100, output in
   `.next-e2e`). The environment is fake: no `.env.local`, no production, no Anthropic call.
-  Launched last, when no file is left to change
+  Launched last, when no file is left to change, through `corsa.mjs` (§ 2) without `--porte`:
+  the runner starts its own emulators on the ports of `firebase.json`, so the session's are
+  stopped first
   Browser tests: workers 1 (the Firebase project id is inlined into the client bundle at build time: one build, one data universe) · isolation the Firebase emulators on a demo project, one throwaway user per spec file · whole run 68 s on 2026-12-06 (17 tests)
 - `npm run test:e2e -- --dev e2e/<area>.spec.ts` → area run on `next dev` while working
   (any Playwright argument passes through: `--headed`, `-g "name"`)
-- There is no CI (`.github/workflows` is absent): the commands above must be run by
-  hand before proposing a commit.
+- There is no CI (`.github/workflows` is absent): the session runs the commands above
+  before it asks for the OK.
 
 **Isolated local environment**: Firebase Emulator Suite, already wired up.
 - `npm run emulators` → starts Auth (`:9099`), Firestore (`:8080`), Storage
@@ -243,14 +246,14 @@ literals (demo project, emulator hosts) live in `e2e/support/demo-project.mjs`, 
 the emulators, `signIn(page, user)` goes through the real login form, `idTokenFor(user)`
 gives a real ID token for a route called below the UI, `readStatusAs(user, path)` reads a
 document through the security rules (the owner/intruder pair). A tracked spec and a
-guided test's throwaway script both take their users and seeds from there; a plain
+verification's throwaway script both take their users and seeds from there; a plain
 `.mjs` script that cannot import TypeScript uses the Admin SDK the same way
 (`getAuth().createUser(...)` with `FIREBASE_AUTH_EMULATOR_HOST` set). The tracked mirror
 scripts cover only the real account.
 
-**Mirroring the real account (realistic data)**: when a guided test touches pre-existing
-data, it starts from a copy of the personal account inside the emulators, never from
-production. Full procedure and its reasons:
+**Mirroring the real account (realistic data)**: this is the copy of real data that
+obligation 5 names. When a verification touches pre-existing data, it starts from a copy of
+the personal account inside the emulators, never from production. Full procedure and its reasons:
 [doc/guide/guided-testing.md](doc/guide/guided-testing.md#mirroring-the-real-account).
 - `node e2e/mirror-dump.mjs` → step 1, read-only on production, loads `.env.local` by
   itself, writes `e2e/scratch/mirror/`
@@ -259,7 +262,7 @@ production. Full procedure and its reasons:
 - The account's email (`MIRROR_SOURCE_EMAIL` in `.env.local`), its uid and any document
   content never enter a tracked file, a commit or a record: the repo is public
 - Assertions target the decoy-word fixtures added on top, never the real content;
-  `e2e/scratch/mirror/` is deleted when the guided test closes
+  `e2e/scratch/mirror/` is deleted when the verification closes
 
 **Inspecting the real data state**: use the Admin SDK with `FIRESTORE_EMULATOR_HOST`
 set (the same pattern as the API routes, which already do it) to read the collections
@@ -268,59 +271,63 @@ listed in CLAUDE.md directly (`recipes`, `meal_plans`, `pantry_items`,
 Alternatively, the Emulator UI on `localhost:4000` for a quick visual inspection
 while debugging (not for automated assertions, which remain the script's job).
 
-**Where scripts go**: one guided test's throwaway scripts in `e2e/scratch/` — gitignored
-(`/e2e/scratch/*` in `.gitignore`), only `.gitkeep` survives; each guided test deletes
-its own at the end, per the protocol. The suite ignores that folder: a scratch spec runs
+**Where scripts go**: one verification's throwaway scripts in `e2e/scratch/` — gitignored
+(`/e2e/scratch/*` in `.gitignore`), only `.gitkeep` survives; each verification deletes
+its own at the end. The suite ignores that folder: a scratch spec runs
 with `PLAYWRIGHT_BASE_URL` set to the session's dev server, or with `E2E_SCRATCH=1`
-through the runner. What outlives a session is tracked: the suite (`e2e/*.spec.ts`,
+through the runner. The capture plan and its pictures stay in the session's scratchpad
+(the `collaudo` skill). What outlives a session is tracked: the suite (`e2e/*.spec.ts`,
 `e2e/run.mjs`, `e2e/support/`), the mirror pair (`e2e/mirror-dump.mjs`,
 `e2e/mirror-load.mjs`, 2026-09-17) and the live-window helper
 `scripts/collaudo-finestre.mjs` (2026-12-06) — named `collaudo-*` so that
 `processi-collaudo.mjs` counts a window left open.
 
 **Before and after (obligation 5)**: the app has neither CI nor a preview environment (no
-`.github/workflows` folder), so the captures are taken on the local dev server.
-- Start it with `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev` (Next.js,
-  default port `:3000`, overridable with `-p`) while `npm run emulators` runs in
-  another terminal — the same pair of commands as the automated guided test, so the
-  dev server sees the same data seeded by the script.
-- **What the owner sees**: the `collaudo` skill captures the before and the after on that
-  server, signed in through the real login form as the user the seed created, at 1600x1000
-  and at a phone width; the owner reads the artifact, not a live window. Only if the owner
-  asks to see a page live, the assistant opens it with `node scripts/collaudo-finestre.mjs
-  --email=<fixture> --password=<fixture> --url=/<page> [--url=…] [--width=390]
-  [--minutes=N]` (from Git Bash prefix `MSYS_NO_PATHCONV=1`): URL and credentials are
-  never dictated, `--chiudi` closes what is left, and the collaudo count must be back to
-  zero before the gates.
-- **Roles**: the app has no per-role views (no `role`/`isAdmin` field in the data
-  model) — every authenticated user sees the same UI, isolated by `userId`. So there
-  is no "view the user can't open with their own account" to reach with a different
-  identity. In the emulators, however, the personal account exists only if the
-  guided test mirrored it (see above): in that case the captures use it (same
-  email, local password chosen by the script); otherwise the test account created by
-  the seed. Any specific data state a guided test needs is always created by the
-  script, in the emulator, never on the production account.
+`.github/workflows` folder), so the `collaudo` skill captures on the local dev server.
+- **Server**: `npm run emulators`, then `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev`
+  (Next.js, port `:3000`, `-p` to change it), with the two emulator hosts above when a page
+  calls an API route. The session starts both, and seeds before the «before».
+- **Plan**: `larghezze: [1600, 390]` — `lg` is 1440 px here, so at the default 1280 the desktop
+  layout never shows. `accesso` is the real login form, as the user the seed created:
+  `{ "url": "/login", "passi": [["aspetta", 1500], ["scrivi", "Email", "…"], ["scrivi", "Password", "…"], ["clic", "Accedi"]] }`
+  (the wait first: a form filled before React hydrates is emptied, guide). A fake answer of a
+  route, a cut connection or a stored device state is a `prepara` module (`context.route`,
+  `context.addInitScript`); the dark theme is `tema: "dark"` on the item.
+- **Out of reach of a capture**: a sound, the installed app, a real phone, two devices at once,
+  the deployed site. A test or a measure the spec names proves each; the artifact lists what
+  stays uncovered, and who covers it (§ 2).
+- **A live window**, only if the owner asks to see a page live: `node scripts/collaudo-finestre.mjs
+  --email=<fixture> --password=<fixture> --url=/<page> [--url=…] [--width=390] [--minutes=N]`
+  (from Git Bash prefix `MSYS_NO_PATHCONV=1`): URL and credentials are never dictated,
+  `--chiudi` closes what is left, and the collaudo count is back to zero before the gates.
+- **Roles**: the app has no per-role views (no `role`/`isAdmin` field in the data model): every
+  authenticated user sees the same UI, isolated by `userId`. The captures use the personal
+  account only if the verification mirrored it (same email, local password chosen by the
+  script), otherwise the test account the seed created. A data state a verification needs is
+  always created by the script, in the emulators, never on the production account.
+
+**The owner's steps here** (the closed list of § 2, obligation 4, as it falls in this repo):
+- **Production**: the PR `develop` → `main`, what is read on the deployed site after it, and a
+  deploy of the Firestore rules (`firebase deploy --only firestore`).
+- **A real phone**: installing the app, and what only a phone does (the screen lock, a sound).
+- **A paid call to Anthropic**: only the calls the owner authorized, by number and date; the
+  session announces each one in chat before launching it.
+- **The mirror dump** reads production: it runs under the owner's permission rule on that exact
+  command, or the owner runs `! node e2e/mirror-dump.mjs` (guide).
 
 **Branches**: `main` is the production/release branch, `develop` is the integration
 branch (session branches start from `develop` and merge back into it via PR;
 `develop` merges into `main` separately). Verified via `git branch -a` and the
 history (`Merge branch '...' into develop`, then `Merge pull request ...` into
-`main`).
+`main`). The owner's OK (§ 1 rule 1) goes as far as the merge into `develop`, session branch
+deleted; `develop` → `main` is production and stays a separate step of the owner's (2026-12-17).
 
 **Where things are recorded**:
-- During the session: `SESSION_NOTES.md` at the root, a working file deleted at the
-  end of the session. Before asking for the commit OK, close it with one entry for
-  each thing learned or decided: **What** (what was implemented), **Why** (the
-  motivation behind the decision), **Note** (gotchas or important details, with the
-  date if it is a measurement), **Where it goes at session end** (`AGENTS.md` if it
-  applies to the whole repo · `doc/guide/<topic>.md` if it is a domain lesson ·
-  `WORKFLOW.md` if it is a session rule · `CLAUDE.md` if it is project state · a
-  comment at the right spot in the code if it is the why of a line). The last field
-  is not decorative: every entry must **already have been written** to its
-  destination before closing.
-- A guided test's outcome: one line in the "Guided tests closed" list of CLAUDE.md
-  ("Guided testing tooling"); the full record, with its signals and the harness traps it
-  found, in [doc/guide/guided-testing.md](doc/guide/guided-testing.md).
+- During the session: `SESSION_NOTES.md` at the root (§ 1 rule 9).
+- A verification's outcome: one line in the "Guided tests closed" list of CLAUDE.md
+  ("Guided testing tooling"); the full record, with its signals, what the captures did not
+  cover and the harness traps it found, in
+  [doc/guide/guided-testing.md](doc/guide/guided-testing.md).
 - Project state: CLAUDE.md "Recent Changes" keeps only the latest session's entry;
   older ones live in `git log`.
 - Repo-wide gotchas: AGENTS.md. A domain lesson goes in `doc/guide/<topic>.md`, and

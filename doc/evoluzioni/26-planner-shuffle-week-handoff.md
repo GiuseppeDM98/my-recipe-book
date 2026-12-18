@@ -976,7 +976,7 @@ test and asserted as «before + 1» / «unchanged».
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures (throwaway `e2e/scratch/settimana-spesa.mjs`, emulators, user created by `createTestUser`, decoy words
 only): categories «Primi pellicano» and «Dolci capibara»; 6 winter primi «Ravioli ornitorinco 1-6», 1 summer
@@ -1016,11 +1016,10 @@ correct (§ 4.6).
   planner → «Settimana successiva» twice (week +2), then `page.clock.setSystemTime(<the Monday after,
   09:00>)`, nav link «Lista della spesa» → the list opens the new current week (week +1, label «Questa
   settimana»), not week +2; a check lands on the week +1 plan document.
-- **F — Giro guidato** (at the owner's go; one phone window opened with `node scripts/collaudo-finestre.mjs
-  --email=<fixture> --password=<fixture> --url=/pianificatore --width=390`; credentials never dictated). Each
-  window of that script is a new page in a new browser context (`collaudo-finestre.mjs:107-114`), so its
-  memory starts empty and no script can move the planner inside it: the owner's own taps do. Six items:
-  1. In that window the owner taps → («Settimana successiva»), then opens «Lista della spesa» from the app's
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures at 390×844,
+  signed in as the fixture (`WORKFLOW.md` § 3). Each item opens `/pianificatore` in a page of its own, whose
+  memory starts empty: the item's own steps move the planner, through the app's controls. Six items:
+  1. The steps tap → («Settimana successiva»), then open «Lista della spesa» from the app's
      navigation (the «Altro» sheet of the bottom bar, `more-sheet.tsx:20`).
      Expected: «Settimana prossima» above the range, «Questa settimana» on its own row, nothing cut.
      Bug: label missing, list on the current week, button overlapping the arrows.
@@ -1028,11 +1027,11 @@ correct (§ 4.6).
   3. Planner setup on a free week: chips «30 nov-6 dic» and «28 dic-3 gen» fit on one line each. Bug:
      «30-6 dic», wrapped chip.
   4. Planner on next week → open a recipe from a cell → back: still next week. Bug: current week.
-  5. Planner on next week → reload the window (F5): the planner opens the current week. Bug: still next week.
-  6. Dark theme (the owner picks «Scuro» in «Impostazioni», where spec 05 put the theme picker), list
+  5. Planner on next week → reload the page: the planner opens the current week. Bug: still next week.
+  6. Dark theme (`tema: "dark"`), list
      strip: border and button readable. Bug: low contrast.
-  Not covered by the tour: the shuffle (asserted in C), the new tab (B), the calendar-week change (E2).
-- **G — Ripristino.** Expected: windows closed with `--chiudi`, `processi-collaudo.mjs` count zero, emulators
+  Not covered by the captures: the shuffle (asserted in C), the new tab (B), the calendar-week change (E2).
+- **G — Ripristino.** Expected: `processi-collaudo.mjs` count zero, emulators
   stopped, `e2e/scratch/settimana-spesa.mjs` deleted, outcome recorded in
   `doc/guide/guided-testing.md` and one line in CLAUDE.md «Guided tests closed» (its oldest line removed).
 
@@ -1043,9 +1042,9 @@ correct (§ 4.6).
 - Firestore rules / indexes: none. Environment variables: none.
 - Code deploy only; no order constraint. Existing sessions pick up the new code on reload; no stored data
   changes shape, and nothing new is stored in the browser.
-- Owner steps: none beyond the tour (phase F).
+- Owner steps: none beyond the OK on the artifact.
 - Closing measure: the full suite (`npm run test:e2e`) green with `e2e/week-handoff.spec.ts` included, and
-  the owner's OK on the six tour items.
+  the owner's OK on the artifact, with the six items of phase F.
 
 ---
 
@@ -1091,7 +1090,7 @@ plan» section, which this spec does not rewrite; README :182 and :199 are untou
     recipes, no same dish at lunch and dinner, preferred category kept out of season, week labels across two
     months, the list opens on the planner's week with «Questa settimana») REPLACES the block's single entry,
     which goes to `git log`. Net = new entry − replaced entry, measured by the session.
-  - «Guided tests closed»: one line for this guided test added (≈ 170 characters: phases A-E, tour F
+  - «Guided tests closed»: one line for this verification added (≈ 170 characters: phases A-E, phase F
     outcome) and the block's oldest line removed, so it keeps the latest 8 (the full record stays in
     `doc/guide/guided-testing.md`). Net ≈ 0.
 - **README.md** — net ≈ +150: :182 «the current week is restored automatically on your next visit» → «the
@@ -1102,7 +1101,7 @@ plan» section, which this spec does not rewrite; README :182 and :199 are untou
   settimana», planner keeps its week while the app is open; shuffle keeps to the preferred category out of
   season); «Bug Fixes» +380 (an added meal no longer repeats the week's recipes; no same dish at lunch and
   dinner; «30 nov-6 dic» labels; «Vai al pianificatore» keeps the week).
-- **doc/guide/guided-testing.md** — net ≈ +600: record of the closed guided test.
+- **doc/guide/guided-testing.md** — net ≈ +600: record of the closed verification.
 - **WORKFLOW.md § 3** — net ±10: the `Browser tests:` line re-measured (new whole-run time, +4 tests).
 - **Comments**: `meal-plan-shuffle.ts` header comments as in § 4.2; `planner-week-memory.ts` WHY comment;
   `useMealPlanner.ts` `addMealType` docblock; `pianificatore/page.tsx` «ON MOUNT» docblock and the new
@@ -1184,56 +1183,13 @@ Files touched:
 `loadStatus`) and extending the public `ShuffleConfig`. No migration, no security, no performance work; the
 pure code is already written and proven, so medium suffices.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/26-planner-shuffle-week-handoff.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/26-planner-shuffle-week-handoff.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/26-planner-shuffle-week-handoff.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 26 nella tabella dell'indice passano a «implemented <data>»
-```

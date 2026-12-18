@@ -41,7 +41,7 @@ Handed here by other specs, and found while measuring:
 | 05 § 10, 32 § 10 | 05's `viewport.themeColor` (two `media` metas) | With «Scuro» chosen on a phone in light mode, the light-media meta wins: cream status bar over a dark page. | low |
 | 26 § 10 | `ui/button.tsx:23` `icon: 'h-10 w-10'` | 40 px: «Settimana precedente/successiva» (`lista-spesa/page.tsx:140,147`), the hamburger (`header.tsx:24`), the session delete (`cotture-in-corso/page.tsx:221`). | low |
 | 24 § 10 | whole app | Global review of touch targets, contrast and reduced motion: this table plus the guard of § 6.1. 24's chip pulse is already `motion-safe:`. | — |
-| 02 § 10 | `scripts/collaudo-finestre.mjs` (no theme option) | The phased chat indicator was never looked at in dark. | low |
+| 02 § 10 | `scripts/collaudo-finestre.mjs` (no theme option) | Closed on 2026-12-18 with no change here: the plan of the `collaudo` skill sets the theme (`tema`), spec 02 captures the phased chat indicator in dark itself (its item F2), and C5 here measures its contrast. | — |
 | measured | `globals.css:143` dark `--accent: 58% 0.09 148` | `text-accent` is 4.31:1 on the dark card and 3.88:1 on its own `/10` tint over the card (3.28:1 over `muted`): badge «In dispensa…» `ShoppingItemRow.tsx:89`, current department `MoveToDepartmentSheet.tsx:55`, completed headers and their counters `DepartmentSection.tsx:45,63`, `ShoppingSection.tsx:54,69`, `AdHocRecipeGroup.tsx:51,58` (on `/8`, which starts painting with A-opacity), completed section titles `ingredient-list-collapsible.tsx:235`, `steps-list-collapsible.tsx:314` (on `/12`), StatusBanner success icon `status-banner.tsx:25` (on `/14`), the AI suggestions heading `extracted-recipe-preview.tsx:159` and the «Salvata» label `NewRecipeReviewCard.tsx:97` (both on a `bg-accent/8` set on a parent element, `:158` and `:77`). Even at 64% sage text on its tint stays at 4.06:1 over dark `muted`. | medium |
 | measured | `CookableSuggestions.tsx:68,69,90` (`:36` is `STATUS_COLORS`, never read, deleted by 10); `PantryItemQuickSheet.tsx:141` | `text-accent-foreground` off its fill: «Con quello che hai», «Hai tutto», the «Consumato» icon are cream on cream in light (1.14:1 on `bg-accent/10`, 1.20:1 on `bg-muted`) and dark on dark in dark (1.22:1). | medium |
 
@@ -107,7 +107,7 @@ Adopted, reversible (with reason):
 - **A-collapse**: one helper `collapsedContentClass(isOpen)` used by the seven 200 ms collapsibles (DisclosurePanel keeps its own 300 ms copy).
 - **A-close**: X box `h-11 w-11` at `right-1 top-1`; `DialogTitle` gets `px-8 sm:pl-0` so a title never runs under it.
 - **A-ai-badge**: `border-accent/30 bg-accent/10 text-foreground`: body text on the sage tint (A-sage-on-tint), the quietest replacement of the only blue in the app.
-- **A-tour-tooling**: `scripts/collaudo-finestre.mjs` gains `--scheme=dark|light` and `--motion=reduce`: dark theme in the tour without dictating a click (also the flag 02 § 10 asked for).
+- **A-tour-tooling**: withdrawn on 2026-12-18. It gave `scripts/collaudo-finestre.mjs` the flags `--scheme=dark|light` and `--motion=reduce`; phase F is now captured by the `collaudo` skill, whose plan sets the theme (`tema`) and, with `video`, the motion (§ 7).
 
 ---
 
@@ -448,12 +448,9 @@ from the root (`:29`); the `/78 /18 /12 /14` classes now emit through the config
 
 ### 4.15 Tooling — `scripts/collaudo-finestre.mjs`
 
-`openTourWindows(options)`, starting from the signature spec 27 leaves (`{ email; password; windows; base?;
-minutes?; width?; height?; prepareContext?; afterSignIn?; localStorage?; afterOpen? }`), gains `colorScheme?:
-'light' | 'dark'` and `reducedMotion?: 'reduce' | 'no-preference'`, passed to `browser.newContext` (`:107` at
-de6e64a); CLI `--scheme=`, `--motion=`; defaults unchanged, every earlier option untouched. `--scheme=dark`
-sets the system scheme of the window: the app's default theme «Sistema» then resolves to dark, with no click
-on Impostazioni.
+Withdrawn on 2026-12-18: this spec added `colorScheme` and `reducedMotion` to `openTourWindows`, with the
+CLI flags `--scheme=` and `--motion=`. Phase F is now captured by the `collaudo` skill, whose plan has
+`tema` and `video` (§ 7); `scripts/collaudo-finestre.mjs` is not touched.
 
 ### 4.16 Indirect readers (same data or same class elsewhere)
 
@@ -858,7 +855,7 @@ The cases run in the planning session (wrap both ways, Home/End, other keys → 
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Prerequisites: collaudo count zero; **before editing `layout.tsx`** the agent takes headless BEFORE
 screenshots of the `/ricette` heading (1600×1000). Then `npm run emulators` and
@@ -908,28 +905,28 @@ this week (08's duplicate-plan banner), one with «Torta fenicottero» on today'
   appears; E4 with `reducedMotion: 'reduce'` the «Aggiungi» sheet is in its final place on the first frame
   (`animationName` `'none'`) and gone on the frame after Esc; E5 pair — the rules are untouched:
   `readStatusAs(second fixture user, 'pantry_items/<id of uova pellicano>')` is 403, the owner's 200.
-- **F — Giro guidato** (owner, at their go; windows by `scripts/collaudo-finestre.mjs`, closed by the
-  agent after each answer; one item per message):
-  1. `--url=/dispensa --width=390 --scheme=dark`: expected the ochre «presto», «Scorta parziale» and the
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures, signed in as the
+  fixture (`WORKFLOW.md` § 3):
+  1. `/dispensa` at 390×844, `tema: "dark"`: expected the ochre «presto», «Scorta parziale» and the
      «Avvisi» sheet readable on the dark card; the «Con quello che hai» card with its heading in the body
      colour on the sage wash, a sage chef icon and a readable «Hai tutto»/«Quasi completa» chip. Bug: ochre
      lost in the brown, text on the sage wash hard to read.
-  2. `--url=/dispensa` (1600 px), then 390: expected «Aggiungi» to slide/fade in briefly, the desktop modal
+  2. `/dispensa` at 1600 px, then 390, `video: true`: expected «Aggiungi» to slide/fade in briefly, the desktop modal
      settling in the centre. Bug: a diagonal jump, a slow sheet, the X over the title.
-  3. Comparison 1 of 1, BEFORE/AFTER crop: expected the `/ricette` title in true Bodoni italic. Bug: no change.
-  4. `--url=/lista-spesa --width=390`, view «Per reparto»: a judgement by eye only (checking an item by
+  3. The `/ricette` title, cropped (`inquadra`): expected true Bodoni italic in the «after». Bug: no change.
+  4. `/lista-spesa` at 390×844, view «Per reparto»: a judgement on the picture only (checking an item by
      its name is already proven by the E2E on Firestore, not repeated here). Expected «Sposta», «Rimuovi»
      and the sheets' «Chiudi» easy to hit, no near miss; the long «farina di grano tenero…» name wraps
-     cleanly beside the two icons; the week arrows comfortable. Then the same page with `--scheme=dark`:
+     cleanly beside the two icons; the week arrows comfortable. Then the same page with `tema: "dark"`:
      the department C7 completed shows its header and counter in the body colour on the sage wash.
      Bug: a mis-tap on the wrong control, a name squeezed into a narrow column, a completed header that
      reads sage on sage.
-  5. `--url=/pianificatore --scheme=dark`, then light: expected the duplicate-plan banner with its ochre
+  5. `/pianificatore` with `tema: "dark"`, then light: expected the duplicate-plan banner with its ochre
      wash and border. Bug: identical to an info banner.
-  Not toured (said to the owner): the AI preview notes (they appear only after a real AI call, and this
+  Not covered by the captures: the AI preview notes (they appear only after a real AI call, and this
   spec spends none: palette guard), the family hint, the reduced-motion look (C3), the status-bar colour
-  (C6: desktop windows show no status bar).
-- **G — Ripristino.** Windows closed with `--chiudi`; the fixture users and their documents deleted; the
+  (C6: a desktop browser shows no status bar).
+- **G — Ripristino.** The fixture users and their documents deleted; the
   scratch files deleted; emulators and dev server stopped; collaudo count zero; the outcome recorded (§ 9).
 
 ---
@@ -952,13 +949,13 @@ session measures each file before and after.
 |---|---|---|
 | `CLAUDE.md` — outside the two capped blocks | (1) Theming bullet `:172` (no earlier spec of the series rewrites it; 32 rewrites `:174`, 05 adds its own bullet to the block), inserted after «for an opacity modifier (`bg-primary/10`…)»: « — and only for a step of the opacity scale: off-scale steps (`/8`, `/12`…) are declared in `theme.extend.opacity`» (+114). (2) New bullet after `:173` (new bullet: no existing bullet covers warnings, text on tints or overlay motion): «- Warnings use `text-warning` (ochre token); text on a sage tint is `text-foreground`; `text-*-foreground` only on its own fill. Sheets and dialogs animate through `tailwindcss-animate`, still under reduced motion (`reducedMotionStill`). Guard: `lib/utils/design-audit.test.ts` — see AGENTS.md» (+294). (3) Tech Stack, Frontend row `:49` (no earlier spec rewrites it; 13 edits the Backend row `:52`): «, tailwindcss-animate» appended after «Tailwind CSS 3.4» (+21). | **+429** (≤ 450) |
 | `CLAUDE.md` — «Recent Changes» | This spec's dated entry REPLACES the block's single entry (the previous spec's, which goes to `git log`); nothing is summed. Entry: «### <session date> — Colours, touch targets, accessibility» · «**Dark theme**: ochre `--warning` token for every warning; lighter dark sage; dark text on red; text on a sage tint in the foreground colour; the status bar follows the chosen theme (`ThemeColorSync`)» · «**Touch and keyboard**: 44 px icon buttons, close X, shopping row controls and «Avvia timer»; pantry rows open from the keyboard; theme picker with arrow keys; collapsed sections leave the Tab order» · «**Type and motion**: real Bodoni italic; sheets and dialogs animate (`tailwindcss-animate`), still under reduced motion» · «**Guard**: `lib/utils/design-audit.test.ts` (opacity steps, palette, literals, contrast in both themes)» (690 characters). | new entry (690) − replaced entry |
-| `CLAUDE.md` — «Guided tests closed» | New first line «- **<session date> — Colours, touch, a11y**: C1-C7 green on the emulators; tour F1-F5 <outcome>; reduced motion and the status bar by script only»; the oldest of the eight lines the block holds at that moment is removed (its full record is already in `doc/guide/guided-testing.md`), so the block keeps 8. | ≈ 0 |
+| `CLAUDE.md` — «Guided tests closed» | New first line «- **<session date> — Colours, touch, a11y**: C1-C7 green on the emulators; phase F items 1-5 <outcome>; reduced motion and the status bar by script only»; the oldest of the eight lines the block holds at that moment is removed (its full record is already in `doc/guide/guided-testing.md`), so the block keeps 8. | ≈ 0 |
 | `AGENTS.md` | (1) Quick Reference row `:63` «Theme color without `<alpha-value>`…» (no earlier spec rewrites it), fix cell, sentence appended before «Watch text alpha»: «Tailwind also emits a modifier only for a step of the opacity scale (`bg-accent/12` was absent): the editorial steps 8, 12, 14, 18, 78 live in `theme.extend.opacity`; `/NN` on an arbitrary colour (`bg-[oklch(…)]/30`) never emits. `lib/utils/design-audit.test.ts` fails on both» (+277). (2) Row `:72` «Raw Tailwind colors outside the design system» (no earlier spec rewrites it), fix cell rewritten: «For completion states: `bg-accent/10`, `border-accent/40`, text on that tint `text-foreground` (sage text on its own tint is under 4.5:1 in dark), `text-accent` on card or background; for warnings: `text-warning`; `text-*-foreground` only on its own fill; never `purple-*`. Guard: `lib/utils/design-audit.test.ts` (contrast with gamma-blended tints)» (+229). (3) Row `:79` «Collapsible `max-h` animation» (no earlier spec rewrites it), fix cell: «add `motion-reduce:transition-none`» → «add `motion-reduce:transition-none`; the inner wrapper takes `collapsedContentClass(isOpen)` (`components/ui/motion-classes.ts`): a 0fr row only clips, its buttons stay in the Tab order» (+150). (4) Row `:87` «Dark mode — `.dark` block» (no earlier spec rewrites it): «`status-banner` warning, » removed from the list of surfaces (−25). (5) Row `:89` «Content inside `shell-panel` under the overlay» (no earlier spec rewrites it): «(same pattern as `recipe-card`, `EditorialEmptyState`, `StatusBanner`)» → «(same pattern as `recipe-card`, `EditorialEmptyState`). Never pair `shell-panel` with `bg-*`/`border-*`/`shadow-*`: its shorthands are emitted after the utilities and wipe them» (+106). (6) New row after `:118` (new row: no existing row covers it; `:118` is the overlay hidden at a breakpoint): «\| Sheet/Dialog that pops in one frame \| `animate-in`, `fade-*`, `slide-*` come from the `tailwindcss-animate` plugin: without it they emit nothing. Under reduced motion a bare `motion-reduce:animate-none` loses to `data-[state=open]:animate-in` on specificity \| Keep the plugin in `tailwind.config.js`; add `reducedMotionStill` (`components/ui/motion-classes.ts`) to overlay and content; a bottom sheet that becomes a centred modal on `lg` uses `sheetCenteredOnDesktop` (`components/ui/sheet.tsx`) \|» (+500). (7) § 6 «Dark mode» paragraph `:310`, starting from the text spec 05 leaves (05 rewrites its `ThemePicker` sentence to «… is mounted only on `/impostazioni` (owner decision: no second home)»; that sentence stays as 05 writes it), sentence appended: «`ThemePicker` is a radio group with a roving tabindex (`lib/utils/roving-focus.ts`); `ThemeColorSync` (in `Providers`) repaints every `theme-color` meta with the resolved theme.» (+178). | **+1,415** (+1,440 / −25) |
 | `DESIGN.md` | §2 Colors, in place (no earlier spec of the series edits §2-§3): `rust-alert` 58% → 54% and its dark text; Tertiary gains `ochre-warning` (46% light, 80% dark: warnings only, text on `/10` tints or lighter); dark sage 64%; Named Rules, one sentence: text on a sage tint is the body colour. §3 Typography: Bodoni italic is the real italic face. §5 Buttons (no earlier spec edits it; 34 edits it after): icon buttons 44 px. §5 Components, one line «Sheets and dialogs»: 300 ms in / 200 ms out, still under reduced motion. | +900 |
 | `.impeccable/design.json` | `rust-alert.canonical` and its ramp step 58% → 54% (same length). | 0 |
 | `doc/guide/dipendenze.md` | `tailwindcss-animate` 1.0.7 added (dev, build-time), audit delta. | +200 |
-| `doc/guide/guided-testing.md` | Tooling bullet `:31-32` (no earlier spec rewrites it; 34 edits it after): «(usage in its header)» → «(usage in its header; `--scheme=dark` and `--motion=reduce` for theme and motion)» (+60). Full record of this guided test (phases A, C1-C7, F1-F5, outcomes) (+1,000). | +1,060 |
-| `WORKFLOW.md` § 3 | Tour command `:306-307` (no earlier spec rewrites it): «[--width=390] [--minutes=N]» → «[--width=390] [--scheme=dark] [--motion=reduce] [--minutes=N]» (+36). `Browser tests:` line, starting from the text spec 32 leaves: test count (+2) and whole-run wall time re-measured in place (±10). | +40 (≤ 12,000) |
+| `doc/guide/guided-testing.md` | Full record of this verification (phases A, C1-C7, F1-F5, outcomes). | +1,000 |
+| `WORKFLOW.md` § 3 | `Browser tests:` line, starting from the text spec 32 leaves: test count (+2) and whole-run wall time re-measured in place (±10). | ±10 (≤ 12,000) |
 | `README.md` | Styling Guidelines token list (`:1043-1046`, no earlier spec edits it): new line «  - `text-warning`, `bg-warning/10` (warnings)». | +45 |
 | `Draft Release Temp.md` | 🔧 Improvements, new entries (no existing entry covers them): animated sheets and dialogs (still under reduced motion), real Bodoni italic titles, dark-theme contrast (ochre warnings, readable sage and red), larger touch targets, pantry rows and theme picker from the keyboard. 🐛 Bug Fixes, new entries: banners of the four tones finally differ, buttons inside a collapsed section no longer take the keyboard focus. | +520 |
 | Comments | `ShoppingItemRow` docblock now true; `PantryItemRow` docblock rewritten (stretched button); `motion-classes.ts`, `sheetCenteredOnDesktop`, StatusBanner root comment, the success-icon comment. | — |
@@ -991,10 +988,6 @@ Contracts created (none of the series index § 6 is removed or renamed):
 - Button `size: 'icon'` = `h-11 w-11` — `src/components/ui/button.tsx`
 - `findOffScaleOpacity`, `findArbitraryColorModifiers`, `findRawPaletteClasses`, `findInlineColorLiterals`, `findForegroundWithoutFill`, `findAccentTextOnAccentTint(file: string, text: string): ClassFinding[]`, `findClass`, `findBodyItalic`, `parseOklchComponents`, `oklchToLinearSrgb`, `over`, `contrastRatio`, `readTokenBlock`, `ClassFinding` — `src/lib/utils/design-audit.ts` (test support)
 
-Changed explicitly (shared contract, additive): `openTourWindows(options)` (24, 27) gains `colorScheme?: 'light'
-| 'dark'` and `reducedMotion?: 'reduce' | 'no-preference'` — `scripts/collaudo-finestre.mjs`; CLI flags
-`--scheme=dark|light`, `--motion=reduce`. Every earlier option keeps its name and meaning.
-
 Contracts used: `StatusBanner` props (27's `QueryStateBanner`); 24's `StepTimerControl` and its
 click/keydown wrapper; 05's Impostazioni page and `THEME_COLOR_LIGHT`/`THEME_COLOR_DARK`
 (`src/lib/utils/app-identity.ts`, read, not changed); 02's `AiPhaseIndicator` (C5 only); 10's
@@ -1013,8 +1006,7 @@ Files touched: `package.json`, `package-lock.json`, `tailwind.config.js`, `src/a
 `src/components/shopping-list/{ShoppingItemRow, AddCustomItemSheet, AddCheckedToPantrySheet, ShoppingSection, DepartmentSection, PantryOwnedSection, AdHocRecipeGroup, MoveToDepartmentSheet}.tsx`,
 `src/components/meal-planner/{MealSlotEditorSheet, NewRecipeReviewCard}.tsx`,
 `src/components/recipe/{season-selector, extracted-recipe-preview, recipe-extractor-upload, recipe-form, steps-list-collapsible, ingredient-list-collapsible}.tsx`,
-`src/components/family/family-context-toggle.tsx`, `src/lib/utils/{roving-focus.ts, design-audit.ts}` (new),
-`scripts/collaudo-finestre.mjs`.
+`src/components/family/family-context-toggle.tsx`, `src/lib/utils/{roving-focus.ts, design-audit.ts}` (new).
 Tests: new `src/lib/utils/{design-audit, roving-focus}.test.ts`, `src/components/ui/{theme-picker, overlay-primitives,
 status-banner, theme-color-sync, button}.test.tsx`, `src/components/shopping-list/{ShoppingItemRow, ShoppingSection}.test.tsx`,
 `src/components/pantry/PantryItemRow.test.tsx`, `src/components/recipe/{season-selector, recipe-extractor-upload}.test.tsx`,
@@ -1033,60 +1025,17 @@ Docs: `CLAUDE.md`, `AGENTS.md`, `DESIGN.md`, `.impeccable/design.json`, `doc/gui
 
 **M — Sonnet 5.5 · medium.** One area (design system and UI primitives), no migration, no shared
 contract of the series index § 6 renamed or removed and none reused by later specs of the series (it reads
-05's two colour constants, builds on 24's wrapper and adds two optional fields to the tour helper), no security or performance stake; every criterion has a test
+05's two colour constants and builds on 24's wrapper), no security or performance stake; every criterion has a test
 that goes red, and every class string, token value and contrast figure is fixed
 here and measured. The work is wide (≈45 small edits) but mechanical.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/33-colors-touch-a11y.md`
 
 Recommended: **Sonnet 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/33-colors-touch-a11y.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/33-colors-touch-a11y.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 33 nella tabella dell'indice passano a «implemented <data>»
-```

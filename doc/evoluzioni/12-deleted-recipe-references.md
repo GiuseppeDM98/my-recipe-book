@@ -165,7 +165,7 @@ cleaned up by an implicit write. Deleting a recipe with a cooking in progress wa
   (3 tests); `useRecipeLookup.test.tsx` › «should keep the answers already read when an id is added»; E2E › «should mark a "Voglio preparare questo" group whose recipe was deleted» (Firestore:
   both groups still stored).
 - **AC11** — No page writes because a reference is orphan (lazy, never auto-cleaned). Proof: the
-  Firestore assertions of AC2, AC3, AC10; guided phase A (byte-identical documents on the mirror).
+  Firestore assertions of AC2, AC3, AC10; phase A (byte-identical documents on the mirror).
 
 ---
 
@@ -1171,10 +1171,10 @@ del piano/)` visible (4.11). Red if the list stops naming the dish.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
-Scratch script in `e2e/scratch/` (deleted at G). Windows only via `scripts/collaudo-finestre.mjs`;
-no click or credential is dictated.
+Scratch script in `e2e/scratch/` (deleted at G). Phase F is captured by the
+`collaudo` skill (`WORKFLOW.md` § 3).
 
 - **A — Invarianza (mirror).** Dump + load the mirror (WORKFLOW § 3). Expected before running: a
   headless pass as the mirrored user over `/lista-spesa`, `/pianificatore`, `/cotture-in-corso` and
@@ -1183,7 +1183,7 @@ no click or credential is dictated.
   after (no implicit write). Then `npm run test:e2e -- --dev e2e/plan-shopping.spec.ts` and
   `e2e/pantry-cooking.spec.ts`: green, unchanged.
 - **B — Cambio di contesto.** Fixture user with the 6.4 data; the scratch script also creates
-  «Torta airone bis» (C2) and `seedCookingSession(user, C2)` for step F4, before the tour.
+  «Torta airone bis» (C2) and `seedCookingSession(user, C2)` for step F4, before phase F.
   Expected: `readStatusAs` on the deleted recipe = 403 (the rule fact is real on the emulator), and the list query of the same user
   succeeds (rows present).
 - **C — Comportamento nuovo.** `npm run test:e2e -- --dev e2e/deleted-recipes.spec.ts`. Expected:
@@ -1195,7 +1195,7 @@ no click or credential is dictated.
   called with the same arguments rejects too (recipe still there, so not `'already-gone'`).
 - **E — Casi negativi.** Pair with the same recipe: owner `readStatusAs` 200, intruder 403; the
   intruder's `/ricette/<id>` shows «Questa ricetta non c'è più», identical to a missing id.
-- **F — Giro guidato** (fixtures alive, at the owner's go, one item per message):
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»; fixtures alive):
   1. `/pianificatore` at 1600: the Monday dinner cell. Must: calm «Ricetta eliminata» with «Cambia
      ricetta». Bug: red tone, «Vai alla ricetta» still there, or it reads like a normal recipe.
   2. `/pianificatore` at 390: same cell in the day card. Bug: text clipped, action hard to tap.
@@ -1221,7 +1221,7 @@ no click or credential is dictated.
      before the release appears as «Ricetta eliminata» and «Chiudi la cottura» removes it.
   2. Open «Lista della spesa» of the current week. Expected: it loads; if a planned recipe was
      deleted, one line names the dish.
-- Closing measure: `deleted-recipes.spec.ts` 8/8 green inside the whole suite, and the guided record.
+- Closing measure: `deleted-recipes.spec.ts` 8/8 green inside the whole suite, and the verification record.
 
 ---
 
@@ -1234,9 +1234,9 @@ they leave.
 
 | Document | Change | Net Δ chars |
 |---|---|---|
-| CLAUDE.md | **Outside the two capped blocks (+~440, ≤ 450):** «Firebase» section, new bullet (no existing bullet covers it): «A get or delete on a missing document is DENIED by the owner rules, never answered "missing": `getRecipe` maps permission-denied to `null` (`isPermissionDeniedError`); a delete batch uses ids read just before it» (+214). «Family plan» section, new bullet (no existing bullet covers it): «A deleted recipe is never cleaned from slots, variants or ad-hoc groups: screens resolve it with `useRecipeLookup` + `resolveRecipeRef` ("deleted" only after that id's own read came back empty); list and copy: AGENTS.md § 9» (+~222); the function-level detail (`findDeletedPlanMeals`, `pruneDeletedRecipeSlots`) lives in AGENTS.md. **«Recent Changes»:** this spec's entry (≤ 600 characters: deleted recipes no longer break list, «In cucina» and recipe pages; «Ricetta eliminata» in planner and list; copy leaves deleted recipes out; deleting a recipe closes its cooking) REPLACES the block's single entry, which goes to `git log`. **«Guided tests closed»:** one line added («Deleted-recipe references»: phases A-E, tour F outcome) and the block's oldest line removed, so it keeps 8 lines (the full record stays in `doc/guide/guided-testing.md`), net ≈ 0. | +~440 outside the blocks |
+| CLAUDE.md | **Outside the two capped blocks (+~440, ≤ 450):** «Firebase» section, new bullet (no existing bullet covers it): «A get or delete on a missing document is DENIED by the owner rules, never answered "missing": `getRecipe` maps permission-denied to `null` (`isPermissionDeniedError`); a delete batch uses ids read just before it» (+214). «Family plan» section, new bullet (no existing bullet covers it): «A deleted recipe is never cleaned from slots, variants or ad-hoc groups: screens resolve it with `useRecipeLookup` + `resolveRecipeRef` ("deleted" only after that id's own read came back empty); list and copy: AGENTS.md § 9» (+~222); the function-level detail (`findDeletedPlanMeals`, `pruneDeletedRecipeSlots`) lives in AGENTS.md. **«Recent Changes»:** this spec's entry (≤ 600 characters: deleted recipes no longer break list, «In cucina» and recipe pages; «Ricetta eliminata» in planner and list; copy leaves deleted recipes out; deleting a recipe closes its cooking) REPLACES the block's single entry, which goes to `git log`. **«Guided tests closed»:** one line added («Deleted-recipe references»: phases A-E, phase F outcome) and the block's oldest line removed, so it keeps 8 lines (the full record stays in `doc/guide/guided-testing.md`), net ≈ 0. | +~440 outside the blocks |
 | AGENTS.md | (1) Quick Reference, new row (new row: no existing row covers it — the Firebase rows :28-30 are about `undefined`, indexes and deploy): «Rules deny a get/delete on a missing document» \| «Every owner rule reads `resource.data.userId`, null on a missing document: a `getDoc` of a deleted id is DENIED (not "missing") and a batch deleting a missing document fails whole. A deleted recipe broke the shopping list, «In cucina» and the detail page» \| «Translate the denial only on a single-document get (`getRecipe` → `null` via `isPermissionDeniedError`, `lib/utils/firestore-errors.ts`); a query denial stays an error; read the ids a delete batch needs right before it (`deleteRecipe`) (2026-12-10, `firestore.test.ts`)» (+579). (2) Quick Reference row «`useRecipes()` returns `[]` while loading or failed», starting from the text spec 08 leaves: the gotcha cell gains «, and can be older than the plan»; the problem cell gains «, or «Ricetta eliminata» on a recipe saved a moment ago or on another device»; the fix cell gains «; never judge a recipe deleted from its absence: `useRecipeLookup` reads that id on its own» (+~195). (3) § 4 «Completion Pattern» (:238), from the de6e64a text; the full line becomes: «**Completion Pattern**: don't auto-delete the session at 100%. Show `Termina cottura` explicitly → only then: create `cooking_history` + delete `cooking_session`. The only other deletes are explicit user actions and write no history: «Elimina sessione» in «In cucina» (`deleteCookingSession`), and deleting the recipe, which deletes every open session of that recipe in the same batch as the recipe (`deleteRecipe`, ids from `getCookingSessionIdsForRecipe` re-read at confirm).» (+315). (4) § 9 «Shopping list scaling» (:376), from the de6e64a text: the sentence «use `collectPlanRecipeIds(plan)`, a variant left out is skipped as "deleted".» becomes «use `collectPlanRecipeIds(plan)`: a recipe left out of the fetch is treated as deleted — skipped AND named on the list as a dish whose recipe was deleted (`findDeletedPlanMeals`), so the helper is mandatory.» (+130). (5) § 9 «Copy plan» (:397), starting from the text specs 08 and 09 leave: the clause «verbatim except unsaved AI recipes (`newRecipe`), left empty in the copy with a notice» becomes «verbatim except unsaved AI recipes (`newRecipe`), left empty in the copy, and meals or variants whose recipe was deleted (`pruneDeletedRecipeSlots`, on ids read one by one at confirm; a deleted base drops the whole meal), left out; both named in one toast»; 09's closing sentence untouched (+169). | +~1,390 |
-| doc/guide/guided-testing.md | Record of this guided test (phases, outcome, what the tour did not cover), appended to the record list (new entry: no existing entry covers it). | +700 |
+| doc/guide/guided-testing.md | Record of this verification (phases, outcome, what the captures did not cover), appended to the record list (new entry: no existing entry covers it). | +700 |
 | README.md | :175 copy plan, the sentence gains «(meals whose recipe was deleted are left out, and it tells you)»; planner section, new sentence «a meal whose recipe you deleted shows "Ricetta eliminata" with a button to change it»; cooking section, new sentence: deleting a recipe closes its open cooking after a warning. | +350 |
 | Draft Release Temp.md | «🐛 Bug Fixes», four new bullets (list and «In cucina» no longer break on a deleted recipe; «Ricetta eliminata» in the planner and in the list; copy skips deleted recipes; deleting a recipe warns about and closes its cooking). | +700 |
 | WORKFLOW.md § 3 | none | 0 |
@@ -1321,56 +1321,13 @@ reuse (`resolveRecipeRef`, `useRecipeLookup`, `firestoreErrorCode`, `findDeleted
 migration and no rules change; every choice is decided and the pure code and the hook are written and
 type-checked, so medium effort is enough.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/12-deleted-recipe-references.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/12-deleted-recipe-references.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/12-deleted-recipe-references.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 12 nella tabella dell'indice passano a «implemented <data>»
-```

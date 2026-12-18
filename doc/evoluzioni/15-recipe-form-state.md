@@ -78,7 +78,7 @@ comment (20-22) tells developers to «clear the field», which produces exactly 
 **G1-recipes-categories-17 / G5-race-4.** No tracked test covers the edit save: `e2e/auth-recipes.spec.ts:70`
 checks a title only; at de6e64a no `src/lib/hooks/*.test.*` exists (03 creates
 `useEstimateNutrition.test.tsx` for its error paths only: refusal, servings, vague); the deleteField behaviour
-was checked once in the 2026-09-15 guided test with deleted scripts.
+was checked once in the 2026-09-15 verification with deleted scripts.
 
 **G5-race-3.** The double-tap guard is the local `estimateNutrition.isPending` (161, 196); no `mutationKey`
 (`useEstimateNutrition.ts:31`). Leave the detail and come back during an estimate → the remounted observer is
@@ -160,7 +160,7 @@ Owner:
   therefore only clears device-local drafts and signs out.
 - **D65 (2026-12-10)** a recipe without season is «Tutte le stagioni» under every season filter: a season
   set emptied in the form (key deleted) is read that way.
-- **D61 (2026-12-10)** real AI calls for guided tests are authorized for specs 01-03 only: this spec makes
+- **D61 (2026-12-10)** real AI calls for verifications are authorized for specs 01-03 only: this spec makes
   none.
 
 Adopted by planning (reversible), from the series index § 4: «il form modifica le note ma non la difficoltà»;
@@ -1519,14 +1519,14 @@ E2E — `e2e/auth-recipes.spec.ts` (extended; owner `cuoco`; seeds through `seed
 `e2e/plan-shopping.spec.ts` untouched; 07's «edited quantity on the list» E2E stays green (the invalidation
 line is kept).
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures (throwaway script in `e2e/scratch/`, deleted at G; decoy words only): user `collaudo-form`;
 «Torta fenicottero» (sections «Per la base»/«Per la crema», kcal 410, weight 120, macros, seasons
 `['estate']`, note «Nota fenicottero»); «Zuppa ornitorinco» (legacy `season: 'inverno'`, legacy
 `categoryId` of category «Fenicotteri», no nutrition); «Crostata pangolino» (a blank ingredient and a blank
-step stored, `duration: NaN` on one step, planned Monday lunch with `servingsPlanned: null`). Windows opened
-with `node scripts/collaudo-finestre.mjs --url=…` already signed in; the owner never types credentials.
+step stored, `duration: NaN` on one step, planned Monday lunch with `servingsPlanned: null`). Phase F is captured
+by the `collaudo` skill (`WORKFLOW.md` § 3).
 
 - **A — Invarianza.** Expected: creating a recipe from the form, editing the title, the shopping list of the
   seeded week and the cooking page behave as before; the 10 E2E above plus the whole suite as left by 14
@@ -1549,13 +1549,13 @@ with `node scripts/collaudo-finestre.mjs --url=…` already signed in; the owner
   «Porzioni» emptied, «Salva Modifiche» → toast «Indica almeno 1 porzione», `updateTime` unchanged; only
   «Proteine» filled of the three macros → the macro toast, `updateTime` unchanged; a title of spaces only →
   «Il titolo è obbligatorio», `updateTime` unchanged.
-- **F — Giro guidato (owner, at their go, before the commit; ≤ 5 items, one window at a time):** (1) phone
+- **F — Prima e dopo (obligation 5; index § 7, «Phase F»; ≤ 5 items):** (1) phone
   390×844, «Torta fenicottero» edit with a restored draft: banner readable, «Scarta» reachable, light and
   dark; (2) «Annulla» on a dirty form: dialog wording and buttons; (3) «Note» textarea: placement and
   colors; (4) «Torta fenicottero» after moving «Per la crema» first: detail and cooking show it first in
   both columns. Not covered: iPhone Safari (no `beforeunload`; the draft only); the estimate button
-  disabled across a remount (the tour windows of `scripts/collaudo-finestre.mjs` intercept no request, so an
-  estimate in flight would be a real Anthropic call: closed by E2E 5); a real AI estimate (D61 authorizes
+  disabled across a remount (closed by E2E 5: no estimate is put in flight here, it would be a real
+  Anthropic call); a real AI estimate (D61 authorizes
   no real call for this spec); the installed app
   on Android killed in the background (needs the deployed app: live check in § 8).
 - **G — Ripristino.** Fixtures and the mirror removed, scratch script deleted, `node
@@ -1566,8 +1566,7 @@ with `node scripts/collaudo-finestre.mjs --url=…` already signed in; the owner
 - No Firestore rule or index to deploy: `runTransaction` reads and updates one owned recipe, allowed by
   `firestore.rules` 23-29. No environment variable.
 - Order: code only; no migration.
-- Owner steps: (1) the tour F, expected «each of the 4 items as described»; (2) OK on the commit after the
-  diff summary; (3) after the production deploy, live check on the Android phone with the app installed
+- Owner steps: (1) the OK on the artifact; (2) after the production deploy, live check on the Android phone with the app installed
   (05): «Nuova ricetta», type the title «Prova bozza» without saving, switch app, kill the app's process in
   the background (Developer options → «Non mantenere attività»), reopen the app. Expected: the form comes
   back with the banner «Modifiche non salvate ripristinate» (Chrome keeps the session storage of the tabs it
@@ -1595,7 +1594,7 @@ Net delta per document; the session measures each file before and after.
   - «Recent Changes»: this spec's dated entry REPLACES the one standing (this entry ≈ 600 characters: form
     state kept across refetches, differential save, editable notes, unsaved-changes draft with «Scarta» and
     confirmation on «Annulla», nutrition estimate in a transaction, blank rows and «.5» durations).
-  - «Guided tests closed»: one line added for this guided test (≈ 150), the oldest line standing removed
+  - «Guided tests closed»: one line added for this verification (≈ 150), the oldest line standing removed
     (its full record is already in `doc/guide/guided-testing.md`): net ≈ 0.
 - **AGENTS.md** — net ≈ +940, row by row:
   - Quick Reference «useState prop» (:34) — fix cell rewritten; no earlier spec of the series rewrites it:
@@ -1731,57 +1730,14 @@ tests `src/lib/firebase/firestore.test.ts` (12), `src/lib/context/auth-context.t
 **L** — form state rewrite, draft, transactional estimate, shared contracts used by the AI assistant and the
 redesign. **Opus 5.5 · medium** (shared contracts, a cross-device race closed in a transaction).
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/15-recipe-form-state.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/15-recipe-form-state.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/15-recipe-form-state.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 15 nella tabella dell'indice passano a «implemented <data>»
-```

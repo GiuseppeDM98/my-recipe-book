@@ -4,6 +4,9 @@
 > [WORKFLOW.md](../../WORKFLOW.md) § 2; the commands of this repo are in § 3. This guide
 > holds what the tooling is, the traps that each cost a debugging round, and the full
 > record of every closed guided test. CLAUDE.md keeps one outcome line per guided test.
+> «Guided test» is the older name of a verification: until 2026-12-17 its phase F was a guided
+> tour of windows the owner looked at; since then the session captures the before and the after
+> itself (WORKFLOW.md § 2). The name stays in this file's name and in the records below.
 
 ## The pieces
 
@@ -28,9 +31,10 @@
   (`createTestUser`), seeds, `signIn(page, user)`, `idTokenFor(user)`, `readStatusAs(user,
   path)` for an owner/intruder pair through the rules. A spec reads outcomes from `db`,
   never from how a page looks.
-- **`scripts/collaudo-finestre.mjs`**: the guided tour's windows — visible Chromium,
-  already signed in, closing by themselves (usage in its header).
-- **`e2e/scratch/`** (gitignored): one guided test's throwaway scripts, deleted when it
+- **`scripts/collaudo-finestre.mjs`**: a live window on request — visible Chromium,
+  already signed in, closing by itself (usage in its header). The before and the after are not
+  taken with it: the `collaudo` skill captures them (WORKFLOW.md § 3).
+- **`e2e/scratch/`** (gitignored): one verification's throwaway scripts, deleted when it
   closes. `e2e/mirror-dump.mjs` / `e2e/mirror-load.mjs`: the mirror of the personal
   account ([below](#mirroring-the-real-account)).
 
@@ -53,10 +57,12 @@
 - A check that needs no browser does not need Playwright at all:
   `npx firebase emulators:exec --only auth,firestore --project demo-<name> "node e2e/scratch/<script>.mjs"`.
 
-## The guided tour's windows
+## A live window, on request
 
-The assistant opens the windows; the owner only looks. Against the dev server and
-emulators of the session, with a fixture user created by the seed:
+Until 2026-12-17 these were the windows of the owner's guided tour. The before and the after
+are now captured by the `collaudo` skill (WORKFLOW.md § 3); a window is opened only when the
+owner asks to see a page live, against the dev server and emulators of the session, with a
+fixture user created by the seed:
 
 ```
 MSYS_NO_PATHCONV=1 node scripts/collaudo-finestre.mjs --email=<fixture> --password=<fixture> --url=/lista-spesa --base=http://localhost:3000
@@ -74,7 +80,7 @@ non-negotiables.
 Synthetic fixtures prove the logic
 does what it should, but they don't contain what only the real archive contains —
 volume, legacy recipes with only `categoryId`, inert `subcategories` documents,
-hand-written text, old weekly plans. When the guided test touches pre-existing data
+hand-written text, old weekly plans. When a verification touches pre-existing data
 (reads, read-time corrections, sorting, aggregations, UI over long archives), start
 from a **copy of the user's personal account inside the emulators**, never from
 production.
@@ -113,20 +119,20 @@ production.
      ownership rules and `userId` filters match without rewriting anything, then the
      documents with the same ids and the `Timestamp`s rebuilt.
 - **Password**: the real one is not copied and isn't needed. In the emulator the user
-  has a throwaway local password chosen by the script, same email: the guided tour
-  uses an email/password login even if production sign-in is via Google.
+  has a throwaway local password chosen by the script, same email: the captures
+  use an email/password login even if production sign-in is via Google.
 - **Images**: `recipe.images` holds download URLs from the production bucket, which
   the browser loads read-only anyway, so Storage doesn't need copying. Uploads made
-  during the guided test land in the Storage emulator.
+  during the verification land in the Storage emulator.
 - **Decoy words still apply**: assertions never target content from the real archive
   (it changes over time, and writing it into scripts or records would make it
   public). The script adds its own decoy-word fixtures on top of the mirror and asserts
   on those; the mirror provides context. Aggregate assertions on real data are fine
   (before/after counts, "no recipe loses its categories").
 - **Teardown (phase G)**: `e2e/scratch/mirror/` contains personal data and is deleted
-  at the end of the guided test together with the script. The emulators persist
+  at the end of the verification together with the script. The emulators persist
   nothing unless `--export-on-exit` is passed: don't pass it with a mirror loaded. In
-  the guided-test record in CLAUDE.md write "mirror of the personal account" plus any
+  the record in CLAUDE.md write "mirror of the personal account" plus any
   counts, never recipe names, email or uid.
 
 ## Traps (each cost a debugging round)
@@ -136,7 +142,7 @@ production.
 - A scenario that uses "Voglio preparare questo" on a recipe already in the plan lists every ingredient twice (plan row + ad-hoc row — no cross-block merge, by design): row locators need `.first()`/`.nth()`, otherwise Playwright fails in strict mode and it looks like a broken page (2026-09-15).
 - Shopping list state (`shoppingCheckedIds`, custom items, `shoppingPantryIncludedIds`, ad-hoc flags) is written with a 500 ms debounce: assert it with `expect.poll`, never with a single read right after the click — that is a false negative, not a lost write (2026-09-15).
 - `lg` is 1440px in this repo and Playwright's default viewport is 1280px: a spec that never sets a ≥1440 viewport exercises only the mobile layouts. Run sheet/dialog flows at a phone width **and** at a desktop width — the pantry-integration tour found a desktop-only dead overlay the 390px phases couldn't see (2026-09-15).
-- Emulators and `next dev` started as Claude Code background tasks are killed when the machine runs low on memory, and the emulator data (in memory) goes with them — it happened twice during the pantry-integration tour. For a long guided tour, have the user start both in their own terminals, then rerun the seed (2026-09-15).
+- Emulators and `next dev` started as Claude Code background tasks are killed when the machine runs low on memory, and the emulator data (in memory) goes with them — it happened twice during the pantry-integration tour (2026-09-15). Before the «after» captures, check that both still answer; if one was restarted, rerun the seed.
 - A check that needs no browser (a rules pair, a route called by hand) doesn't need long-lived emulators: `npx firebase emulators:exec --only auth,firestore --project demo-<name> "node e2e/scratch/<script>.mjs"` starts them, runs the script and stops them, and the script's exit code is the result. Users come from the Auth emulator's REST `accounts:signUp`, documents from the Firestore REST API with `Authorization: Bearer <idToken>` (2026-10-04).
 - A seed that writes `users/{uid}` by hand must include the `uid` field: `auth-context` builds the app's `user` from that DOCUMENT, not from Firebase Auth, so without it every `where('userId', '==', user.uid)` throws `Unsupported field value: undefined` and the page just looks empty (2026-09-17).
 - The planner renders BOTH layouts (desktop grid + stacked mobile cards) and hides one with CSS: `getByText(...).first()` resolves to the hidden copy and times out. Chain `.locator('visible=true')` before `.first()`/`.last()` (2026-09-17).

@@ -7,7 +7,7 @@ Line numbers are «commit de6e64a, 2026-12-10». Specs 11, 12, 21, 22 and 23 run
 edit the same cooking page: 11 makes the timer label `renderStepLabel(…)`, 12 changes the recipe delete call site (`ricette/[id]/page.tsx`
 `handleConfirmDelete`, now `deleteRecipe(recipeId, userId, sessionIds)` resolving `'deleted' | 'already-gone'`),
 21 replaces the body of `finalizeCooking` with `finalizeCookingTx`, 22 adds the «Per quale pasto?» choice
-to the setup screen. Spec 05 moves the theme picker to «Impostazioni» (tour item F4). The implementer
+to the setup screen. The implementer
 finds the code below by name, not by line.
 
 ## 1. The problem today
@@ -31,16 +31,16 @@ while cooking and while a timer is running or ringing, not once it is quiet. No 
 
 | AC | Criterion | Proof that closes it |
 |---|---|---|
-| AC1 | The remaining time is `ceil((endAt − now) / 1000)`, recomputed on every 1 s tick and on `visibilitychange→visible`, `pageshow`, `focus`. After a frozen interval the chip shows the wall-clock remaining time at once. | Jest `cooking-timers-context.test.tsx` «should read the remaining time from the clock after the page was frozen»; Jest `cooking-timers.test.ts` «should compute seconds left from the end instant»; guided phase C1 (page frozen through CDP). |
+| AC1 | The remaining time is `ceil((endAt − now) / 1000)`, recomputed on every 1 s tick and on `visibilitychange→visible`, `pageshow`, `focus`. After a frozen interval the chip shows the wall-clock remaining time at once. | Jest `cooking-timers-context.test.tsx` «should read the remaining time from the clock after the page was frozen»; Jest `cooking-timers.test.ts` «should compute seconds left from the end instant»; phase C1 (page frozen through CDP). |
 | AC2 | At the end the chip and the inline step control switch to «Tempo scaduto» + «Fatto»; three beeps + vibration repeat every 2 s until «Fatto», for at most 10 minutes after the end (AC10). The timer is NOT removed at the end. | Jest context «should keep ringing until the timer is dismissed»; Jest `timer-alarm.test.ts` «should repeat the beep cycle and vibration until stopped», «should stop vibration and restore the audio session when stopped»; Jest `steps-list-collapsible.test.tsx` «should show Fatto on an ended step and dismiss it», «should dismiss an ended step from the keyboard without toggling it»; E2E «should keep a step timer through a reload, ring until Fatto and stay quiet 10 minutes after the end» (oscillator and vibration counters). |
 | AC3 | Audio is unlocked synchronously inside the «Avvia timer» tap; after a reload the first gesture anywhere unlocks it — the end of a touch (`pointerup`, `touchend`) or a key press, the events that carry user activation on a phone. No permission prompt, no Notification. | Jest context «should unlock the audio inside start», «should unlock the audio on the first tap after a restore»; E2E in a touch context (0 oscillators before the tap, `page.touchscreen.tap` after the reload, then oscillator count > 0). `grep -rn "Notification\." src` → 0 stays true. |
 | AC4 | Timers persist in `localStorage['cooking_timers:<uid>']` and come back after a reload with the right time; they keep counting and ringing on every dashboard page, with a link back to the recipe's cooking page. | Jest context «should restore stored timers on mount»; E2E: localStorage entry asserted after the tap, chip present after reload and on `/ricette`. |
 | AC5 | Timers never write Firestore: the cooking session document is byte-identical (same `updateTime`) across start, reload and «Fatto». | E2E: `cooking_sessions/<id>` `updateTime` equal before the tap and after «Fatto». |
-| AC6 | A session's timers disappear when cooking ends («Termina cottura»), when the session is abandoned from `/cotture-in-corso`, when the recipe is deleted, and on entering cooking for a recipe whose timers belong to another session. | Jest context «should drop a session's timers», «should drop the other sessions' timers of a recipe»; E2E: after «Termina cottura» the stored list is empty; guided phase C5 (both outcomes of spec 12's delete). |
+| AC6 | A session's timers disappear when cooking ends («Termina cottura»), when the session is abandoned from `/cotture-in-corso`, when the recipe is deleted, and on entering cooking for a recipe whose timers belong to another session. | Jest context «should drop a session's timers», «should drop the other sessions' timers of a recipe»; E2E: after «Termina cottura» the stored list is empty; phase C5 (both outcomes of spec 12's delete). |
 | AC7 | A refused wake-lock request is caught (no unhandled rejection) and retried on `visibilitychange→visible` and on the next gesture (`pointerup`, `touchend`, `keydown`) until one succeeds; the lock is held in cooking mode and while any timer is running or ringing, released otherwise; listeners are removed on release. | Jest `useWakeLock.test.ts` (three tests, § 6); Jest context «should stop ringing and release the screen 10 minutes after the end». |
 | AC8 | The stored payload is read tolerantly: missing, non-JSON, another version, malformed entries and timers ended more than 12 h ago are dropped, never thrown. | Jest `cooking-timers.test.ts` «should drop unreadable payloads and entries», «should drop timers ended more than 12 hours ago». |
 | AC9 | Two tabs on one device agree: «Fatto» in one tab stops the ringing in the other (`storage` event). | Jest context «should follow a change written by another tab». |
-| AC10 | D66: 10 minutes after its end (`ALARM_MAX_RING_MS`, counted from `endAt`) a timer goes quiet — no beep, last vibration `0`, the timers' wake lock released — and still shows «Tempo scaduto» + «Fatto» until tapped. A timer found more than 10 minutes past its end on load never rings. The alarm enforces the instant itself, so a throttled or frozen page plays no cycle after it. | Jest `cooking-timers.test.ts` «should ring for 10 minutes after the end, then stay ended in silence», «should silence the alarm at the latest ringing end plus 10 minutes»; Jest `timer-alarm.test.ts` «should go quiet by itself at the silence instant and move it for a later one»; Jest context «should stop ringing and release the screen 10 minutes after the end», «should restore a timer ended more than 10 minutes ago without ringing»; Jest overlay «should show a quiet ended timer with Fatto and no pulse»; E2E step 7 (§ 6.4); guided phase C7. |
+| AC10 | D66: 10 minutes after its end (`ALARM_MAX_RING_MS`, counted from `endAt`) a timer goes quiet — no beep, last vibration `0`, the timers' wake lock released — and still shows «Tempo scaduto» + «Fatto» until tapped. A timer found more than 10 minutes past its end on load never rings. The alarm enforces the instant itself, so a throttled or frozen page plays no cycle after it. | Jest `cooking-timers.test.ts` «should ring for 10 minutes after the end, then stay ended in silence», «should silence the alarm at the latest ringing end plus 10 minutes»; Jest `timer-alarm.test.ts` «should go quiet by itself at the silence instant and move it for a later one»; Jest context «should stop ringing and release the screen 10 minutes after the end», «should restore a timer ended more than 10 minutes ago without ringing»; Jest overlay «should show a quiet ended timer with Fatto and no pulse»; E2E step 7 (§ 6.4); phase C7. |
 
 ---
 
@@ -57,8 +57,6 @@ Owner's (apply here):
   here only to size the stale-timer cut (12 h): spec 25 implements D20.
 - **D27 (2026-12-10)** — deleting a recipe with cooking in progress «Avvisa e chiude la cottura»:
   its timers go with it (AC6), whether spec 12's delete resolves `'deleted'` or `'already-gone'`.
-- **D62 (2026-12-10)** — the theme picker lives only on «Impostazioni» (spec 05): the tour's
-  dark-theme item goes through it (§ 7 F4).
 
 Adopted in this spec (reversible, with the reason):
 - **Timers live in one provider in the dashboard layout**, not in the cooking page. Reason: the
@@ -95,7 +93,7 @@ Adopted in this spec (reversible, with the reason):
   timer would vanish at the first reload.
 - **Sound**: three 150 ms sine beeps at 880 Hz, gain 0.3, every 2 s for at most 10 minutes (D66);
   vibration `[200,100,200,100,200]` every cycle. Reason: a kitchen-timer pattern that is distinct from a notification and short
-  enough to tap «Fatto» between cycles. The owner hears it in the tour (§ 7 F).
+  enough to tap «Fatto» between cycles. The owner hears it on the phone after the release (§ 8, step 1).
 - **No sound scheduled on the audio clock in advance.** The context stays open from the tap that
   unlocks it to the last timer (it must, or a later beep would need a new gesture); the sound is
   still not scheduled ahead because what a frozen Android page does with pre-scheduled audio cannot
@@ -1051,22 +1049,10 @@ each step gets `duration: recipe.stepDurations?.[index] ?? null` (minutes).
 
 ### 4.15 Tour helper — `scripts/collaudo-finestre.mjs`
 
-Timers live in the window's localStorage, which a Node/Admin seed cannot reach, and
-`openTourWindows` returns no page handle. Starting from the helper as specs 01 and 13 leave it
-(01 adds `prepareContext`, awaited right after `browser.newContext`; 13 adds `afterSignIn`, the
-wait that replaces the default `waitForURL(/\/ricette$/)` inside `signIn`, and skips the first
-window's `goto` when `window.url` equals the page's current pathname), `openTourWindows(options)`
-gains one optional field, programmatic only (no CLI flag):
-`options.localStorage?: Record<string, string>`. For the first window, right after `signIn`
-returns — that is, after 13's `afterSignIn` wait or the default wait has resolved, with the page
-on the app's origin — the helper writes each entry with
-`await page.evaluate((entries) => { for (const [k, v] of Object.entries(entries))
-localStorage.setItem(k, v); }, options.localStorage)` and only then runs the first window's
-`goto`. When `options.localStorage` is given, 13's skip of that `goto` does not apply: the
-`goto` always runs (on the same path it is a reload), so the page loads with the entries present —
-the provider reads the key at mount only. The other windows share the context and its storage.
-The JSDoc of `openTourWindows` and the import example in the header comment name the field.
-Signature unchanged: `openTourWindows(options): Promise<string>`.
+Withdrawn on 2026-12-18: this spec added a `localStorage` option to `openTourWindows`, to put running
+timers in the window of the owner's tour. Phase F is now captured by the `collaudo` skill, whose plan
+writes those entries with a `prepara` module (`context.addInitScript`) before the page's first load
+(§ 7); `scripts/collaudo-finestre.mjs` is not touched.
 
 ---
 
@@ -1266,7 +1252,7 @@ Run while working: `npm run test:e2e -- --dev e2e/pantry-cooking.spec.ts`; the w
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Emulators + `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev`; a throwaway seed in
 `e2e/scratch/` creates the users `cuoca-fenicottero` and `cuoco-ornitorinco` (local throwaway
@@ -1360,36 +1346,36 @@ with no timer button (scratch probe on `/ricette/<id>`: the text present, no «A
   sformato session>')` → 403, the owner → 200: unchanged by this spec, and B1 already showed the
   second account sees none of the first one's timers.
 
-**F — Giro guidato** (at the owner's go, fixtures alive; one item per message; the owner never
-types a URL or a password). The scratch seed also writes, through Admin, an open cooking session of
-«Sformato ornitorinco» for `cuoca-fenicottero` (servings 2, nothing checked); its id is the
-`sessionId` of the timers below. Timers live in the window's localStorage, so a scratch script
-opens the windows by importing `openTourWindows` with the new `localStorage` option (4.15), the
-payload built with `serializeTimers` at the moment the script runs:
-`openTourWindows({ email, password, base: 'http://localhost:3000', width: 390, windows: [{ url:
-'/ricette/<sformato>/cooking', title: 'Telefono' }], localStorage: { 'cooking_timers:<uid>':
-<step-1 timer, durationSeconds 600, endAt now + 10 min; step-2 timer, durationSeconds 120, endAt
-now + 2 min> } })`. Items 3-4 are a second call at desktop width (no `width`) on `/lista-spesa` with a
-step-1 timer ending now + 10 min and a step-2 timer ending now + 3 min.
+**F — Prima e dopo** (obligation 5; index § 7, «Phase F»; fixtures alive). The scratch seed also
+writes, through Admin, an open cooking session of «Sformato ornitorinco» for `cuoca-fenicottero`
+(servings 2, nothing checked); its id is the `sessionId` of the timers below. The `collaudo` skill
+captures, signed in as `cuoca-fenicottero` (`WORKFLOW.md` § 3). Timers live in the page's
+localStorage, so each item's `prepara` writes them once, before the page's first load
+(`context.addInitScript`), the payload built with `serializeTimers` at the moment the capture runs.
+Items 1-2: `/ricette/<sformato>/cooking` at 390×844, `'cooking_timers:<uid>'` = a step-1 timer
+(durationSeconds 600, endAt now + 10 min) and a step-2 timer (durationSeconds 120, endAt now +
+2 min). Items 3-4: `/lista-spesa` at 1600×1000, a step-1 timer ending now + 10 min and a step-2
+timer ending now + 3 min.
 1. Phone width 390, cooking page, two running timers (about 10 min and 2 min left). Look at the two
    chips and the inline countdowns. Must: same terracotta chip as before, readable `MM:SS`, the
    2-min one first. Bug: overlap with the header that hides a control, text cut.
-2. Same window, when the 2-min chip ends (within the first two minutes): look, then tap once on the
-   page text (not on a button), then listen. Must: at the end the chip says «Tempo scaduto» with a
-   bell and is silent (the window was opened without a tap, the declared behaviour after a reload);
-   after the tap three short beeps every 2 s from the PC speakers; «Fatto» is big; one tap on
-   «Fatto» stops everything and the 10-min chip keeps counting. Bug: harsh or clicking sound,
-   silence after the tap, «Fatto» hard to hit.
+2. Same page, when the 2-min chip ends: one picture then, one after a tap on the page text (not on
+   a button), one after a tap on «Fatto». Must: at the end the chip says «Tempo scaduto» with a
+   bell and is silent (the page was opened without a tap, the declared behaviour after a reload);
+   after the tap three short beeps every 2 s; «Fatto» is big; one tap on «Fatto» stops everything
+   and the 10-min chip keeps counting. Bug: silence after the tap, «Fatto» hard to hit. The
+   pictures show the chip and «Fatto»; silence and beeps are read from the oscillator counter of
+   § 6.4, as in C2. Whether the sound is harsh or clicking is not covered (below).
 3. Desktop 1600: `/lista-spesa` with a running timer. Must: the chip is there and tapping its label
    opens the cooking page. Bug: chip covering the list's controls.
-4. Same desktop window, dark theme («Impostazioni» in the sidebar → «Scuro», the only place the
-   theme picker lives since spec 05, D62; then back to «Lista della spesa»), once the 3-min chip has
+4. The same page in dark theme (`tema: "dark"`), once the 3-min chip has
    ended: one chip running and one ringing side by side. Must: readable, warm. Bug: cream-on-cream or
    a white button.
-Not covered by the tour: a real phone with the screen locked, vibration, iOS, the 10-minute silence
+Not covered by the captures: how the alarm sounds (the owner hears it on the phone, step 1 of § 8, or
+in a live window before the OK if they ask for one, `WORKFLOW.md` § 3), a real phone with the screen locked, vibration, iOS, the 10-minute silence
 seen by eye (C7 measures it; owner step 6, § 8).
 
-**G — Ripristino.** Delete the scratch scripts and the seed; stop the windows (`--chiudi`), the
+**G — Ripristino.** Delete the scratch scripts and the seed; stop the
 dev server and the emulators; `node ~/.claude/processi-collaudo.mjs` → 0. Record the outcome in
 `doc/guide/guided-testing.md` and one line in CLAUDE.md «Guided tests closed» (the oldest of its 8
 lines leaves).
@@ -1431,7 +1417,7 @@ Net deltas per document; the session measures each file before and after.
 | `CLAUDE.md` | Outside the two capped blocks: «Cooking data» (`:104-107`, untouched by the earlier specs) +1 bullet: step timers are device state — `CookingTimersProvider` in the dashboard layout, `localStorage` `cooking_timers:<uid>`, `endAt`-based, ring 10 min then quiet until «Fatto», never on `cooking_sessions`; `useWakeLock` for the screen (+360). «Recent Changes»: this session's entry replaces the block's single entry (one entry kept). «Guided tests closed»: one line in (≈ +150), the oldest of the 8 lines out. | +360 outside the capped blocks |
 | `AGENTS.md` | (1) Quick Reference row `:60` «Multiple timers», untouched by the earlier specs, rewritten into «Countdown by ticks» (symptom: late or frozen timers in a hidden page; fix: end instant + recompute on visible; one provider) −170/+300. (2) § 4 «Multiple timers in parallel» snippet (`:242-248`), untouched by the earlier specs (spec 21 rewrites the neighbouring «Pantry deduction at completion» paragraph `:240`, not this one), rewritten into «Device timers»: unlock inside the tap, side effects outside updaters, `ringUntil(alarmSilenceAt(…))` with the 10 minutes counted from `endAt`, clear on session end −300/+700. (3) Quick Reference row «NoSleep first refusal is final» — new row: no existing row covers it (no row of the table mentions the wake lock) +380. | +910 |
 | `doc/guide/pantry-matching.md` | «End-of-cooking deduction», starting from the text spec 21 leaves (21 rewrites `:133-135` into the one-transaction rule) and the line on targets spec 22 adds: one sentence appended — after the session is gone its device timers are cleared, outside the transaction and the retry. | +160 |
-| `doc/guide/guided-testing.md` | Closed record of this guided test; traps: freezing a page with CDP `Page.setWebLifecycleState` is how a throttled/locked page is simulated; AudioContext in a driven browser needs a gesture before it sounds, and on touch only the end of the tap counts (`page.touchscreen.tap` in a `hasTouch` context); device state (localStorage) reaches a tour window only through `openTourWindows`' `localStorage` option; a wake-lock sentinel's `release` event is how «the screen is no longer kept on» is measured. | +1 500 |
+| `doc/guide/guided-testing.md` | Closed record of this verification; traps: freezing a page with CDP `Page.setWebLifecycleState` is how a throttled/locked page is simulated; AudioContext in a driven browser needs a gesture before it sounds, and on touch only the end of the tap counts (`page.touchscreen.tap` in a `hasTouch` context); device state (localStorage) reaches a captured page only through the plan's `prepara` (`context.addInitScript`); a wake-lock sentinel's `release` event is how «the screen is no longer kept on» is measured. | +1 500 |
 | `README.md` | `:85` wake lock line (also while a timer runs or rings, retried after a refusal) and `:93-94` timers (survive reload and leaving the page, ring + vibrate up to 10 minutes then «Tempo scaduto» until «Fatto», visible on every page), both untouched by the earlier specs. | +420 |
 | `Draft Release Temp.md` | «Fixed» cooking timers running late with the phone locked or the app in background; «Added» audible end with vibration for up to 10 minutes, then «Tempo scaduto» until «Fatto»; «Improved» timers survive reload and leaving cooking mode; «Fixed» screen switching off when cooking mode opened in background. | +700 |
 | `WORKFLOW.md` § 3 | The `Browser tests:` line re-measured after the whole run (+1 test, new wall time). | ±10 |
@@ -1491,8 +1477,6 @@ Contracts created (names, signatures and files exactly as in § 4):
 - `CookingTimersOverlay(): JSX.Element | null` — `src/components/recipe/cooking-timers-overlay.tsx`.
 - `StepsListCollapsibleProps.isTimerEnded?: (stepId: string) => boolean`,
   `.onDismissTimer?: (stepId: string) => void` — `src/components/recipe/steps-list-collapsible.tsx`.
-- `openTourWindows(options)` gains `options.localStorage?: Record<string, string>` —
-  `scripts/collaudo-finestre.mjs` (4.15).
 - `seedRecipe(user, recipe)` gains `recipe.stepDurations?: Array<number | null>` — `e2e/support/backend.ts` (4.14).
 - **Invariant:** every path that settles the cooking page's session (resume, setup with no session,
   a newly created session) calls `cookingTimers.pruneRecipe(recipeId, <that session id or null>)`
@@ -1509,7 +1493,6 @@ Contracts used:
   `src/lib/firebase/cooking-sessions.ts` (call site only: `pruneRecipe` on both outcomes; unchanged).
 - `finalizeCookingTx(args: FinalizeCookingArgs): Promise<'done' | 'already-finished'>` — spec 21,
   `src/lib/firebase/cooking-finalize.ts`: `clearSession` runs after it resolves with either value. Unchanged.
-- The theme picker on `src/app/(dashboard)/impostazioni/page.tsx` — spec 05 (D62; tour item F4 only).
 
 No shared contract of the series index § 6 changes.
 
@@ -1522,7 +1505,7 @@ Files touched:
 - changed: `src/app/(dashboard)/layout.tsx`, `src/app/(dashboard)/ricette/[id]/cooking/page.tsx`,
   `src/components/recipe/steps-list-collapsible.tsx`, `src/components/recipe/steps-list-collapsible.test.tsx`,
   `src/app/(dashboard)/cotture-in-corso/page.tsx`, `src/app/(dashboard)/ricette/[id]/page.tsx`,
-  `e2e/support/backend.ts`, `e2e/pantry-cooking.spec.ts`, `scripts/collaudo-finestre.mjs`
+  `e2e/support/backend.ts`, `e2e/pantry-cooking.spec.ts`
 - deleted: `src/lib/hooks/useCountdownTimer.ts`
 - docs: `CLAUDE.md`, `AGENTS.md`, `README.md`, `Draft Release Temp.md`, `WORKFLOW.md`,
   `doc/guide/pantry-matching.md`, `doc/guide/guided-testing.md`
@@ -1537,57 +1520,14 @@ the Batch Cooking planning reuse, a persisted localStorage format, and browser-p
 tests; the pure modules are already written and run. Medium is enough: nothing here needs a
 migration, a rule or a security decision.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/24-cooking-timers.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/24-cooking-timers.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/24-cooking-timers.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 24 nella tabella dell'indice passano a «implemented <data>»
-```

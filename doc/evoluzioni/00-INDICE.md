@@ -1,7 +1,10 @@
 # Evoluzioni — series index (app audit of 2026-12-10)
 
 > **Status**: series planned on 2026-12-10 (code read at commit `de6e64a`). 34 specs, all live,
-> none implemented. Next step: the adversarial reading of the whole series, in a session of its own.
+> none implemented. Next step: the adversarial reading of the whole series, in a session of its own
+> (`/pianifica rileggi evoluzioni`). On 2026-12-18 the series was brought to the method of 2026-12-17
+> (§ 7: «State», «The cycle», «Phase F») without that reading: it checks each spec's phase F against
+> the rule.
 
 This folder holds one spec per implementation session. A spec is **only** a development
 instruction: whoever implements follows it and decides nothing. Every choice was taken in the
@@ -38,8 +41,8 @@ page, with the installed app opening without the browser bar (spec 05).
 - Two live measurements were taken with the owner's consent, on invented requests (§ 9). Not
   provoked, and so still unseen on Sonnet 5.5: a real refusal, web search and photos in the chat.
   The Vercel settings (Fluid compute, the 300 s limit) were read on the documentation, not on the
-  owner's project: spec 01 sets them in `vercel.json` and the owner reads the result at its
-  guided verification.
+  owner's project: spec 01 sets them in `vercel.json` and the owner reads the result after its
+  release (spec 01, § 8).
 - **How the specs were written.** For each spec an aligned dossier was built from the verified
   defects and from the code, and checked by agents against the code and against the neighbouring
   dossiers; the spec was generated from that dossier, then read in full by the planner, corrected
@@ -123,7 +126,7 @@ and declared reversible. All dated 2026-12-10.
   ceilings of the AI routes are raised generously; cost is not the constraint.
 - **D3**, **D42** — Real Anthropic calls authorized for measuring in the planning session: 10, then
   12 more. 18 were used (§ 9).
-- **D61** — Real calls for the guided verification of the implementation sessions: «Tutte e 15» —
+- **D61** — Real calls for the verification of the implementation sessions: «Tutte e 15» —
   2 for spec 01, 11 for spec 02, 2 for spec 03, always on invented requests. Any call beyond those
   needs a new consent.
 - **D4** — Waiting in chat: «Animazione con fasi». No live text; an animation whose phase message
@@ -361,7 +364,7 @@ a spec is not moved ahead of a lower number even when it does not name it.
 34 specs: 32 on Opus 5.5 and 2 on Sonnet 5.5, all at medium effort; 11 of size L, 21 of size M, 2 of size S.
 Specs 01, 05, 06 and 10 depend on nothing and open four independent lines (AI, install, shopping
 list, pantry); from 27 on every spec rewrites screens that earlier specs left, so the order there
-is strict. The real Anthropic calls the owner authorized for the guided verifications (D61) are 2
+is strict. The real Anthropic calls the owner authorized for the verifications (D61) are 2
 in spec 01, 11 in spec 02 and 2 in spec 03; no other spec makes one.
 
 ## 6. Shared contracts
@@ -394,11 +397,13 @@ when a later spec edits around them: the note says they are local, and they have
   `export const maxDuration = 300`
   A literal in each AI route file: 01 writes it in the two recipe routes, 02 in the chat, 03 in
   the three small routes. `vercel.json` gains `"fluid": true` (01).
-- **openTourWindows (options)** — `scripts/collaudo-finestre.mjs` · born 01 · used by 04, 13, 24, 27, 29, 30, 31, 32, 33, 34 · changed by 13, 24, 27, 33 · `redesign`
-  `openTourWindows(options: { email: string; password: string; windows: { url: string; title?: string }[]; base?: string; minutes?: number; width?: number; height?: number; prepareContext?: (context: BrowserContext) => Promise<void>; afterSignIn?: (page: Page) => Promise<void>; localStorage?: Record<string, string>; afterOpen?: (page: Page, index: number) => Promise<void>; colorScheme?: 'light' | 'dark'; reducedMotion?: 'reduce' | 'no-preference' }): Promise<string>`
-  `prepareContext` is 01's, `afterSignIn` 13's, `localStorage` 24's, `afterOpen` 27's,
-  `colorScheme` and `reducedMotion` 33's (CLI `--scheme=`, `--motion=`). Every addition is
-  optional: a spec uses only the options that exist when it runs.
+- **openTourWindows (options)** — `scripts/collaudo-finestre.mjs` · not touched by the series (amended on 2026-12-18) · `redesign`
+  `openTourWindows(options: { email: string; password: string; windows: { url: string; title?: string }[]; base?: string; minutes?: number; width?: number; height?: number }): Promise<string>`
+  Until 2026-12-18 specs 01, 13, 24, 27 and 33 added six options to it (`prepareContext`, `afterSignIn`,
+  `localStorage`, `afterOpen`, `colorScheme`, `reducedMotion`) for the windows of the owner's tour. Phase F
+  is now captured by the `collaudo` skill, whose plan does those things (`prepara`, the steps of `accesso`
+  and of an item, a `script` step, `tema`, `video`): the script stays as it is, for a live window on
+  request (`WORKFLOW.md` § 3). Spec 34 still fixes its `--chiudi` (`closeTourWindows`, below).
 
 ### Born in 02 — Chat delivers through the consegna_risposta tool; phased waiting animation
 
@@ -861,12 +866,17 @@ when a later spec edits around them: the note says they are local, and they have
   of § 4.
 - **Line numbers are dated.** Every `path:line` in a spec was read at commit `de6e64a` on
   2026-12-10. An implementer finds the function by name; a shifted line is not an error in the
-  spec, a missing name or a different signature is — stop and report it.
+  spec, a missing name or a different signature is — stop and report it. The method pass of
+  2026-12-18 rewrote the passages on the owner's tour in `WORKFLOW.md` § 3, in `CLAUDE.md` (the
+  guides table, the commands table, «Guided testing tooling»), in two lines of `AGENTS.md` and in
+  `doc/guide/guided-testing.md` (header, pieces, «A live window, on request», one trap, the mirror
+  section): a spec that cites one of them by line reads today's text.
 - **Shared contracts are used identical** (§ 6): same name, same signature, same file. A spec
   that needs one changed says so in its own text, and the change is propagated here and to every
   live spec that cites it, in the same commit.
 - **Document limits.** `CLAUDE.md` stays under 40,000 characters (24,564 on 2026-12-10),
-  `WORKFLOW.md` § 3 under 12,000 (9,864), `Draft Release Temp.md` under 60,000 (35,957). A spec
+  `WORKFLOW.md` § 3 under 12,000 (9,864; about 10,800 since the method pass of 2026-12-18), `Draft
+  Release Temp.md` under 60,000 (35,957). A spec
   states the net change per document in its § 9, never a running total: the session measures the
   file before and after. In `CLAUDE.md` «Recent Changes» holds one entry — each spec replaces the
   previous one — and «Guided tests closed» holds the latest eight lines — adding one removes the
@@ -878,13 +888,25 @@ when a later spec edits around them: the note says they are local, and they have
   The id is only a label shared by the specs and this index, so that a defect handed from one
   spec to another can be followed; the audit files themselves are not in the repo.
 - **State.** Each spec opens with a `> **Status**:` line; the table in § 5 repeats it. The values
-  are `live` (written, not implemented), `implemented <date>` (merged into `develop`, waiting to
-  be retired) and nothing else: a retired spec is deleted.
-- **The cycle.** Implementation → retirement → next implementation. A spec is retired in a
-  session of its own once it is in use: its criteria are checked one by one against the code,
-  what must outlive it is poured into AGENTS.md, the guides, CLAUDE.md or a code comment, the
-  contracts the implementation changed are carried into the live specs, the file is deleted and
-  its row leaves § 5. The last retirement removes this folder.
+  are `live` (written, not implemented) and, in the table only, `merged on <date>` with what the
+  spec still owes to production (what, the command, the order): the session after takes the debt
+  out of the row once it is paid. The file of a spec leaves with its own commit; its row stays,
+  without the link, until the folder goes.
+- **The cycle** (2026-12-17). One session per spec, `/implementa <spec>`. The session implements
+  the spec and verifies it whole, phase F included; agents that did not write the code read it
+  against the spec's criteria; what must outlive the spec is poured into AGENTS.md, the guides,
+  CLAUDE.md or a code comment, the contracts the implementation changed are carried into the live
+  specs, and the file is deleted: all in one commit, on the owner's one «ok», merged into `develop`
+  (`develop` → `main` is production, a separate step of the owner's). No session retires a spec
+  later. The last spec removes this folder.
+- **Phase F** (2026-12-17). The items a spec lists under F are captured by the `collaudo` skill: on
+  the starting code before the first change, and again at the end with the same plan, data and
+  widths (`WORKFLOW.md` § 3). Before writing code the session declares each item: `cambia` where
+  the item names a defect of today, `identica` for a control, `nuova` where the starting code
+  cannot reach the state. The «Bug:» of an item is what the session looks for on the «after» before
+  it shows the pair. What a capture cannot show is listed in the artifact with who covers it; a
+  «Not covered» line is a floor, not a ceiling: a screen that changes and that a plan can reach is
+  captured. `scripts/collaudo-finestre.mjs` is not grown by this series (§ 6).
 - **What is not in the repo.** A spec may name a «direction verdict» (for eight areas the planning
   session had three independent proposals judged against the code; the spec carries the whole
   outcome, the verdict is only its origin) and paths under `planning-scratch/` (throwaway

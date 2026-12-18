@@ -21,7 +21,7 @@ lines (they are named where it matters: `buildRecipeDataFromPreview` from 04,
 | G3-g3-account-deletion-lifecycle-2 | `firebase/firestore.rules:9-11, :14-77` | An account deleted from the Auth console leaves every owned document (and the inert `subcategories`) readable and deletable only from the console / Admin SDK; re-registering gives a new uid and an empty cookbook. D16: declared limit in the README. | medium → doc fix |
 | G3-g3-account-deletion-lifecycle-4 | `auth-context.tsx` `signOut` `:161-163` | Logout removes nothing from localStorage: `shopping_list:{uid}:{week}` (`useShoppingList.ts:28-30`) and the view key (`lista-spesa/page.tsx:65,76`) stay. Per uid: another account never sees them in the app, only through devtools. | low → decision + doc |
 | G1-firebase-12 (Storage + techniques parts only) | `src/lib/firebase/storage.ts:1-64`; `firestore.rules:39-45`; `src/types/index.ts:281-292` | `storage.ts` is imported by nobody; `match /techniques` lets an owner create/update/delete documents in a collection nothing reads; `interface Technique` is never imported. (Three dead functions of the same defect — `getLatestMealPlan` `meal-plans.ts:97`, `toggleIngredientChecked` `cooking-sessions.ts:187`, `toggleStepChecked` `cooking-sessions.ts:214` — go to the elision; `getMealPlan` `meal-plans.ts:61` is not dead once specs 08, 09, 22 and 29 call it.) | low |
-| G1-dead-code-6 | `storage.ts`; `firebase/storage.rules:1-8`; `firebase.json:22-24, :32-34`; `package.json:10` | The whole Storage layer serves dead code: `npm run emulators` starts a Storage emulator (`--only auth,firestore,storage`), `firebase.json` registers the rules, `.env.example:39` documents `FIREBASE_STORAGE_EMULATOR_HOST`. Docs describe it as live: CLAUDE.md:52, :220; WORKFLOW.md:247-250; `doc/guide/guided-testing.md:10-14`, `:119-120` («Uploads made during the guided test land in the Storage emulator» — there is no upload); README.md:940. `e2e/run.mjs:39` already starts only `auth,firestore`. | low |
+| G1-dead-code-6 | `storage.ts`; `firebase/storage.rules:1-8`; `firebase.json:22-24, :32-34`; `package.json:10` | The whole Storage layer serves dead code: `npm run emulators` starts a Storage emulator (`--only auth,firestore,storage`), `firebase.json` registers the rules, `.env.example:39` documents `FIREBASE_STORAGE_EMULATOR_HOST`. Docs describe it as live: CLAUDE.md:52, :220; WORKFLOW.md:247-250; `doc/guide/guided-testing.md:10-14`, `:119-120` («Uploads made during the verification land in the Storage emulator» — there is no upload); README.md:940. `e2e/run.mjs:39` already starts only `auth,firestore`. | low |
 | G1-dead-code-7 | `firestore.rules:39-45`; `types/index.ts:281-292`; `e2e/mirror-dump.mjs:51`; `guided-testing.md:106` | «techniques»: rule, type, mirror entry, guide line — no `collection(db, 'techniques')` anywhere. `techniqueIds` stays in documents (adopted earlier; its writes are spec 15's). The mirror entry stays as it is (D64, § 3). | low |
 | G1-dead-code-8 (`images` only, D14) | writers: `recipe-form.tsx:490`, `assistente-ai/page.tsx:390`, `useMealPlanner.ts:647`; type `types/index.ts:236` | `Recipe.images: string[]` is mandatory and written `[]` (or copied) by every creation flow; nothing reads it (`grep -rn "\.images" src` → only the copy at `recipe-form.tsx:490`). After 04 and 09 the two AI writers live in `buildRecipeDataFromPreview` (`src/lib/utils/ai-assistant-state.ts`) and `buildPlannerRecipeData` (`src/lib/utils/meal-plan-slots.ts`), both still with `images: []` and both handed to this spec. `e2e/support/backend.ts:131` seeds it too. | low |
 
@@ -56,7 +56,7 @@ lines (they are named where it matters: `buildRecipeDataFromPreview` from 04,
 - **AC8** — A failed seeding never leaves the app on a blank page: the person sees
   `FIRST_ACCESS_ERROR` and is signed out; the next sign-in seeds again. Proof: Jest
   `auth-context.test.tsx` «should sign out with a message when the first access cannot be
-  completed»; guided phase C2 (commit aborted, then a clean retry).
+  completed»; phase C2 (commit aborted, then a clean retry).
 - **AC9** — The typed name reaches the profile even when the listener runs before `updateProfile`.
   Proof: Jest `auth-context.test.tsx` «should seed the name typed at sign-up even before the auth
   profile carries it»; Jest pure «resolveFirstAccessProfile …» (4 cases).
@@ -566,16 +566,10 @@ email pattern of `:48` and `FIXTURE_PASSWORD`.
 
 ### 4.9 Tour helper — `scripts/collaudo-finestre.mjs`
 
-`openTourWindows` gains `afterSignIn?: (page: Page) => Promise<void>`: awaited after the click on
-«Accedi» in place of the default `page.waitForURL(/\/ricette$/, { timeout: 60_000 })` (`:65`).
-`signIn` takes it as a fifth parameter. Phase F2 passes
-`page => page.getByText(FIRST_ACCESS_ERROR).waitFor({ timeout: 60_000 })`: a URL wait cannot
-serve there, because `signIn` already sits on `/login` (`:55`) so a `/\/login$/` wait returns at
-once, and the unconditional `page.goto(window.url)` (`:114`) would then cut the in-flight sign-in
-(the login page leaves `/login` only once `user` is set, `login/page.tsx:18-22`). Second change:
-for the first window, `openTourWindows` skips `page.goto(new URL(window.url, base))` when
-`window.url` equals the page's current pathname. JSDoc of `openTourWindows` (`:83-94`) gains the
-`afterSignIn` line. Spec 01's `prepareContext` option is used as is.
+Withdrawn on 2026-12-18: this spec added an `afterSignIn` option to `openTourWindows` for the window
+of the owner's tour. Phase F item 2 is now an item of the capture plan that signs in through the
+form with its own steps and waits for `FIRST_ACCESS_ERROR` (§ 7); `scripts/collaudo-finestre.mjs` is
+not touched.
 
 `e2e/run.mjs` env block (`:19-33`) gains `NEXT_PUBLIC_REGISTRATIONS_ENABLED: 'true'`: the /register
 form exists only when that variable is not `'false'` (`config.ts:11`, `register/page.tsx:22`), and
@@ -727,7 +721,7 @@ by phase B commands and owner step R3.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Emulators via `npx firebase emulators:exec --only auth,firestore --project demo-<name>` for
 scripted phases; `npm run emulators` + `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev` for
@@ -766,21 +760,21 @@ all carry `userId` by construction (the create rule requires it).
   same create with the intruder's own `userId` → 200 (control); the owner's PATCH of `userId` to a
   uid that does not exist → 403. Admin read after all of it: the owner's recipe is deep-equal to
   the one read before the phase.
-- **F — Giro guidato** (windows opened by the assistant with `scripts/collaudo-finestre.mjs`,
-  never clicks or credentials dictated; one item per message):
-  1. Auth-only fixture «Ornitorinco Fenicottero», window on `/categorie` at 1600×1000. Must
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures two items,
+  each with its own `accesso` (`WORKFLOW.md` § 3):
+  1. Auth-only fixture «Ornitorinco Fenicottero», `/categorie` at 1600×1000. Must
      show: header «Ciao, Ornitorinco Fenicottero», five categories Primi piatti, Secondi piatti,
      Contorni, Dolci, Antipasti. Bug: email in the header, fewer or duplicated categories.
-  2. Second Auth-only fixture, `openTourWindows({ …, windows: [{ url: '/login' }], prepareContext:
-     abort commit, afterSignIn: page => page.getByText(FIRST_ACCESS_ERROR).waitFor({ timeout: 60_000 }) })`
-     (the window URL equals the sign-in page, so no navigation follows the sign-in).
+  2. Second Auth-only fixture, `accesso: null`: the item opens `/login`, its `prepara` aborts the
+     commit with `context.route`, and its steps sign in through the form and wait for
+     `FIRST_ACCESS_ERROR` (the page stays on the sign-in page).
      Must show: the toast «Account creato, ma non siamo riusciti a preparare il tuo ricettario.
      Accedi di nuovo per completarlo.» for ~8 s, then the login form. Bug: blank page, endless
-     loader, English text. If missed, the assistant reopens it with the same call: the aborted
+     loader, English text. A capture that missed the toast is taken again: the aborted
      commit fails the seeding again and the toast shows again.
-  Not covered by the tour: the Google sign-in popup (no scriptable OAuth; same listener branch as
+  Not covered by the captures: the Google sign-in popup (no scriptable OAuth; same listener branch as
   item 1), production Storage (owner step R3).
-- **G — Ripristino.** Expected: `--chiudi`, scratch script and fixtures deleted, emulators and dev
+- **G — Ripristino.** Expected: scratch script and fixtures deleted, emulators and dev
   server stopped, `node ~/.claude/processi-collaudo.mjs` → 0; one line in CLAUDE.md «Guided tests
   closed» (the block's oldest line removed, § 9), full record in `doc/guide/guided-testing.md`.
 
@@ -818,10 +812,10 @@ owner.
 |---|---|---|
 | CLAUDE.md — outside the two capped blocks | Tech stack `:52` «Firebase Auth, Firestore, Firebase Storage;» → «Firebase Auth, Firestore;» (−18); commands `:220` «Auth/Firestore/Storage» → «Auth/Firestore» (−8); «Firebase» section (`:91-96`, after the bullets specs 06 and 12 add there), two new bullets (no existing bullet covers rules on update or first access): «Updates never change `userId` (`ownerUnchanged()` in `firebase/firestore.rules`): a whole-document `set` on an existing owned doc carries the same `userId`» (+158) and «First access: `seedFirstAccess()` (`lib/firebase/user-profile.ts`) writes `users/{uid}` and the default categories in ONE transaction guarded by the profile's existence; never seed outside it» (+194). Database Collections: unchanged (techniques never listed). | net +326 (≤ 450) |
 | CLAUDE.md — «Recent Changes» | This spec's dated entry (about 600 characters: owner can no longer move a document to another account, first access in one transaction with the typed name, Storage layer and techniques rule removed, README limits) REPLACES the entry the previous spec left, which goes to `git log`; nothing is summed. | the session measures new entry − replaced entry |
-| CLAUDE.md — «Guided tests closed» | One line for this guided test added (about 170 characters); the oldest line of the block removed, so it keeps the latest 8 (the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
+| CLAUDE.md — «Guided tests closed» | One line for this verification added (about 170 characters); the oldest line of the block removed, so it keeps the latest 8 (the full record stays in `doc/guide/guided-testing.md`). | ≈ 0 |
 | AGENTS.md | Quick Reference row `:30` «Firestore deploy drift» rewritten (fix cell gains «Storage is no longer deployed from the repo: no `storage` key in `firebase.json`», +90). Quick Reference, new row «Rules: `userId` is immutable on update» — new row: no existing row covers it; symptom: a `set()`/`tx.set` without merge on an existing owned doc, or one that changes `userId`, returns `permission-denied`; fix: carry the same `userId` or use `update` (+300). §2 paragraph `:189` «User Profile Extensions» rewritten: it gains first access (`seedFirstAccess`, one transaction guarded by the profile, random category ids, why not deterministic ids) (+330). | net +720 |
 | WORKFLOW.md § 3 (ceiling 12,000) | `:247-248` → «starts Auth (`:9099`), Firestore (`:8080`), UI on `:4000`»; `:250` → «(`src/lib/firebase/config.ts`)»; the `Browser tests:` line `:240`, starting from the text spec 11 leaves, rewritten with the measured whole-run time and the count +11 (9 in `firestore-rules.spec.ts`, 2 in `first-access.spec.ts`). | net −60 |
-| doc/guide/guided-testing.md | `:10-11` drop Storage `:9199`; `:13-14` «`config.ts` connects to the emulators»; `:87` «no writes to Auth or Storage» → «no writes to Auth»; `:105-108` «the collections of `firebase/firestore.rules` (currently … — realign if new ones appear)» → «the collections of `USER_OWNED_COLLECTIONS` in `e2e/mirror-dump.mjs` (currently `recipes`, `categories`, `techniques`, `cooking_sessions`, `cooking_history`, `meal_plans`, `pantry_items`; `techniques` has had no rule since 2026-12: any document it dumps is an inert leftover, like `subcategories`)»; `:118-120` Images paragraph → «`recipe.images` is a dropped field: old documents may carry production URLs, nothing reads them»; pieces list: the new helpers (`writeStatusAs`, `deleteStatusAs`, `createAuthOnlyUser`, `registerThroughForm`) and `openTourWindows`'s `afterSignIn`; trap «a transaction's commit can be failed on purpose with `page.route('**/documents:commit')` (REST commit of `@firebase/firestore` 4.7.3; ordinary writes use the Write channel)»; full record of this guided test. | net +1,100 |
+| doc/guide/guided-testing.md | `:10-11` drop Storage `:9199`; `:13-14` «`config.ts` connects to the emulators»; `:87` «no writes to Auth or Storage» → «no writes to Auth»; `:105-108` «the collections of `firebase/firestore.rules` (currently … — realign if new ones appear)» → «the collections of `USER_OWNED_COLLECTIONS` in `e2e/mirror-dump.mjs` (currently `recipes`, `categories`, `techniques`, `cooking_sessions`, `cooking_history`, `meal_plans`, `pantry_items`; `techniques` has had no rule since 2026-12: any document it dumps is an inert leftover, like `subcategories`)»; `:118-120` Images paragraph → «`recipe.images` is a dropped field: old documents may carry production URLs, nothing reads them»; pieces list: the new helpers (`writeStatusAs`, `deleteStatusAs`, `createAuthOnlyUser`, `registerThroughForm`); trap «a transaction's commit can be failed on purpose with `page.route('**/documents:commit')` (REST commit of `@firebase/firestore` 4.7.3; ordinary writes use the Write channel)»; full record of this verification. | net +1,100 |
 | README.md | `:676` → «Clear data ownership: every document carries its owner and the rules never let it change»; `:683-684` and `:1503-1512` rule snippets with `ownerUnchanged()` and update/delete split; new «Limits» bullets after `:676`: no in-app account deletion (an account removed from the Firebase console leaves its documents, removable only from the console or the Admin SDK); logging out leaves this device's per-account shopping list for weeks without a plan and the view mode in browser storage; `:940` «Auth/Firestore emulators». | net +550 |
 | Draft Release Temp.md | Rewrite `:236` (Storage rules entry) to its final state: «Removed the unused recipe photo storage and its access rules: the app no longer accepts file uploads». Security: «Tightened database rules so a recipe, category, plan, pantry item or cooking record can never be moved to another account». Bug Fixes: «Fixed new accounts that could end up without their default categories, or without the name typed at sign-up, when the first sign-in was interrupted». | net +290 |
 | DESIGN.md, SETUP.md, doc/guide/pantry-matching.md | Unchanged (SETUP's Firebase Hosting option → spec 34). | 0 |
@@ -860,9 +854,6 @@ owner.
   uses it on update).
 - `e2e/support/backend.ts`: `RestValue`, `newAccountCredentials`, `createAuthOnlyUser`,
   `uidOfEmail`, `registerThroughForm`, `seedOwnedDocument`, `writeStatusAs`, `deleteStatusAs`.
-- `openTourWindows({ …, afterSignIn?: (page: Page) => Promise<void> })` — `scripts/collaudo-finestre.mjs`
-  (awaited after the sign-in click instead of the `/ricette` URL wait; the first window is not
-  navigated again when its `url` equals the current path).
 
 **Removed** (no longer exist after this spec):
 - `ensureUserProfileDocument` — `src/lib/firebase/user-profile.ts`. Spec 30 must read «the only
@@ -876,7 +867,7 @@ owner.
 
 **Used:** `buildRecipeDataFromPreview` (04, `src/lib/utils/ai-assistant-state.ts`) and
 `buildPlannerRecipeData` (09, `src/lib/utils/meal-plan-slots.ts`) — `images` line removed, signatures
-unchanged; `openTourWindows({ prepareContext })` (01, `scripts/collaudo-finestre.mjs`). This spec keeps its own failure path (message + sign-out, § 3
+unchanged. This spec keeps its own failure path (message + sign-out, § 3
 decision 6); spec 27, later in the series, builds its listener on this one and replaces that
 sign-out (§ 10).
 
@@ -903,8 +894,8 @@ Cooking, flour blends) inherit it.
   `src/lib/context/auth-context.test.tsx` (new), `src/lib/utils/ai-assistant-state.test.ts`,
   `src/lib/utils/meal-plan-slots.test.ts`, `e2e/firestore-rules.spec.ts` (new),
   `e2e/first-access.spec.ts` (new), `e2e/auth-recipes.spec.ts`, `e2e/support/backend.ts`.
-- Tooling: `e2e/run.mjs` (`NEXT_PUBLIC_REGISTRATIONS_ENABLED: 'true'`),
-  `scripts/collaudo-finestre.mjs`. Not touched: `e2e/mirror-dump.mjs`, `e2e/mirror-load.mjs` (D64).
+- Tooling: `e2e/run.mjs` (`NEXT_PUBLIC_REGISTRATIONS_ENABLED: 'true'`).
+  Not touched: `e2e/mirror-dump.mjs`, `e2e/mirror-load.mjs` (D64), `scripts/collaudo-finestre.mjs`.
 - Docs: `CLAUDE.md`, `AGENTS.md`, `WORKFLOW.md` (§ 3), `doc/guide/guided-testing.md`, `README.md`,
   `Draft Release Temp.md`.
 
@@ -919,56 +910,13 @@ inherit (`ownerUnchanged()` constraint, `seedFirstAccess` used by 27) and an exp
 earlier adopted choice. Medium is enough: every criterion is closed by a test whose mutation is
 named; no step needs open-ended judgement.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/13-firestore-rules-first-access.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/13-firestore-rules-first-access.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/13-firestore-rules-first-access.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 13 nella tabella dell'indice passano a «implemented <data>»
-```

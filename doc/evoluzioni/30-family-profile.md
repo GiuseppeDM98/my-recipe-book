@@ -64,7 +64,7 @@ unnamed members' names stable, and can delete the profile. No saved data is migr
 - **AC6** — Until the profile has been read from the server once, the page shows the loader (loading) or
   `QueryStateBanner` with «Riprova» (offline/error). No form and no «Salva profilo famiglia» are shown. A
   background refetch that fails after a successful read keeps the form. Proof: page test «should show no form
-  until the profile is read»; hook test «should stay ready when a refetch fails after a read»; guided phase B.
+  until the profile is read»; hook test «should stay ready when a refetch fails after a read»; phase B.
 - **AC7** — Unsaved edits survive a new copy of the profile arriving in the cache. An untouched form follows
   the new copy. A confirmed delete discards unsaved edits. Proof: Jest «should keep unsaved edits when the
   saved profile changes»; card tests «should keep typed values when the profile is refetched», «should follow
@@ -97,7 +97,7 @@ unnamed members' names stable, and can delete the profile. No saved data is migr
 Owner decisions that apply:
 - **D7 (2026-12-10)** — «si correggono TUTTI i 27 pacchetti», the family-profile package included.
 - **D8 (2026-12-10)** — order «Prima l'assistente AI», then lost data, security, the rest: this package comes late.
-- **D61 (2026-12-10)** — real Anthropic calls for guided tests go to specs 01, 02 and 03 only: this spec makes
+- **D61 (2026-12-10)** — real Anthropic calls for verifications go to specs 01, 02 and 03 only: this spec makes
   none (no AI route changes).
 - **D68 (2026-12-10)** — signing out with unsaved work in the Assistente AI asks for confirmation (04's
   dialog). It does not name the profile form, so unsaved profile edits get no exit confirmation here (§ 10);
@@ -681,13 +681,13 @@ Every test is listed with the mutation that turns it red.
 25. «should keep the name of an unnamed member when an earlier one is removed» (seed `m-a` null 41, `m-b` null 9, `m-c` null 6; «Nome, riga 3» has value «Componente 3»; «Rimuovi» on row 1; Salva → poll `members` = `[{ id: 'm-b', label: 'Componente 2', age: 9 }, { id: 'm-c', label: 'Componente 3', age: 6 }]`; the plan's `updatedAt` and `slots` are deep-equal to the seed). Mutation: no freeze in `buildFamilyProfileDraft` → red.
 26. «should delete the profile after confirmation» (Elimina profilo famiglia → dialog → Elimina profilo → poll `familyProfile === null`; plan unchanged; page shows one empty row «Componente 1 (nome facoltativo)»). Mutation: `clearFamilyProfile` writes `{ members: [] }` → red.
 
-The read-failure gate is closed by units 14, 15 and 22 and by guided phase B. It gets no E2E, because a
+The read-failure gate is closed by units 14, 15 and 22 and by phase B. It gets no E2E, because a
 cut on the Firestore host needs a client-side navigation and up to 27's 15 s `READ_TIMEOUT_MS` per run.
 Phase B runs it once, scripted, with 27's `cutFirestore`.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures: a throwaway Playwright file `e2e/scratch/famiglia-collaudo.spec.ts` (run with `E2E_SCRATCH=1`
 against `npm run emulators` + `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev`). It creates
@@ -696,7 +696,7 @@ against `npm run emulators` + `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run de
 - recipes «Pasta fenicottero» and «Minestrone ornitorinco»;
 - this week's plan: Monday lunch = pasta for 3, variant on `m-c` = minestrone.
 
-It prints only the fixture's email. The agent passes the credentials to `scripts/collaudo-finestre.mjs` itself.
+It prints only the fixture's email. The agent puts the credentials in the capture plan itself (`accesso`, `WORKFLOW.md` § 3).
 
 - **A — Invarianza.** Expected before running: on the planner, the Monday lunch chip's `title` reads «Componente 3: Minestrone ornitorinco», as on de6e64a. Opening `/profilo-famiglia` shows 3 rows, fields «Ornitorinco Grande», «Componente 2», «Componente 3», and «Salva» disabled. The `users/{uid}` `updatedAt` is unchanged after the page is ready (nothing is written on load). The script checks all of it against the DOM `title` and Firestore.
 - **B — Cambio di contesto (read failed).** Expected: signed in on `/ricette`, the script cuts Firestore with 27's `cutFirestore(page)`. It then navigates client-side to `/profilo-famiglia`. Within 20 s: «Riprova» is visible and «Salva profilo famiglia» is absent; `users/{uid}` is unchanged. With the cut lifted, «Riprova» shows the 3 rows.
@@ -715,19 +715,19 @@ It prints only the fixture's email. The agent passes the credentials to `scripts
   - E2: a profile seeded by hand with a member `{ id: 'm-x', label: 'Gru', age: '' }` next to a valid one: the form shows one row (the valid member), never a row with age «0»; the planner setup proposes 1 person.
   - E3: with 30 rows «Aggiungi componente» is disabled; a name of 101 characters cannot be typed (`maxLength`).
   - E4: «Annulla modifiche» after removing row 1 restores the three rows and writes nothing (`updateTime` unchanged).
-- **F — Giro guidato** (after the owner's go; fixtures alive; one item per message; windows opened with
-  `node scripts/collaudo-finestre.mjs --email=… --password=… --url=/profilo-famiglia --base=http://localhost:3000`, closed by the agent after each OK):
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»; fixtures alive). The `collaudo` skill captures
+  `/profilo-famiglia`, signed in as the fixture (`WORKFLOW.md` § 3):
   1. Desktop: subtitle and card text. They must say that the planner always uses the members and the AI only with the toggle. Bug: any wording that still says "only AI".
-  2. `--width=390`: save with row 3 at 130. The error must sit under row 3, readable, not cut. Bug: the message is far from its row or hidden behind the bottom bar.
+  2. 390×844: save with row 3 at 130. The error must sit under row 3, readable, not cut. Bug: the message is far from its row or hidden behind the bottom bar.
   3. The delete dialog: the words must mention that the variants stay. Bug: the dialog implies the plan is cleaned.
-  4. Dark theme (the owner picks «Scuro» in «Impostazioni», where spec 05 put the theme picker), same error
+  4. Dark theme (`tema: "dark"`), same error
      state: the error text must be legible. Bug: low contrast.
   5. The fields «Componente 2/3» filled in as text. They must read as names the user can change. Bug: confusable with the placeholder.
 
-  The tour does not cover: the owner's real profile (§ 8 step), a live AI call with frozen labels (the prompt
+  The captures do not cover: the owner's real profile (§ 8 step), a live AI call with frozen labels (the prompt
   line is proven identical by unit 9 and by the run of § 4.2), or a real phone without signal (phase D3 holds
   the write on the emulator).
-- **G — Ripristino.** Close the windows with `--chiudi`; delete the fixture users and their documents; delete
+- **G — Ripristino.** Delete the fixture users and their documents; delete
   `e2e/scratch/famiglia-collaudo.spec.ts`; stop the emulators and the dev server;
   `node ~/.claude/processi-collaudo.mjs` must report zero. Record the outcome in `doc/guide/guided-testing.md`
   and as one line in CLAUDE.md «Guided tests closed», removing that block's oldest line (it stays in the
@@ -787,9 +787,9 @@ Contracts created:
 - `useFamilyProfile()` adds `status: ReturnType<typeof queryView>`, `isClearing`, `clear()` — `src/lib/hooks/useFamilyProfile.ts`
 
 Contracts used:
-- `queryView`, `type QueryView`, `QueryStateBanner`, `readDoc` (via `getUserProfile`), `OfflineReadError` (in the hook test), `cutFirestore` (guided phase B) — 27
-- `trackWrite`, `getPendingWrites` (`src/lib/firebase/pending-writes.ts`), `write-doors.test.ts` and its list of scanned files, `holdFirestoreTraffic` and `FIRESTORE_WRITE_STREAM` (guided phase D) — 28. The profile writes are added to 28's tracked set (pantry, plan, session, history, list): an explicit widening, with no change of signature. It takes over from 28 § 10 the tracking (not the guard) of family-profile writes: `user-profile.ts` becomes a scanned door; recipe, category and department-override writes stay with the next planning session.
-- `seedFirstAccess` / `buildFirstAccessDocuments` — 13 (the first-access writer of `familyProfile: null`; its transaction call is wrapped in `trackWrite`, nothing else changes); 13's `src/lib/firebase/user-profile.test.ts` (extended) and `writeStatusAs` (guided phase E).
+- `queryView`, `type QueryView`, `QueryStateBanner`, `readDoc` (via `getUserProfile`), `OfflineReadError` (in the hook test), `cutFirestore` (phase B) — 27
+- `trackWrite`, `getPendingWrites` (`src/lib/firebase/pending-writes.ts`), `write-doors.test.ts` and its list of scanned files, `holdFirestoreTraffic` and `FIRESTORE_WRITE_STREAM` (phase D) — 28. The profile writes are added to 28's tracked set (pantry, plan, session, history, list): an explicit widening, with no change of signature. It takes over from 28 § 10 the tracking (not the guard) of family-profile writes: `user-profile.ts` becomes a scanned door; recipe, category and department-override writes stay with the next planning session.
+- `seedFirstAccess` / `buildFirstAccessDocuments` — 13 (the first-access writer of `familyProfile: null`; its transaction call is wrapped in `trackWrite`, nothing else changes); 13's `src/lib/firebase/user-profile.test.ts` (extended) and `writeStatusAs` (phase E).
 - `FAMILY_MEMBERS_MAX`, `FAMILY_LABEL_MAX_CHARS`, `FAMILY_NOTES_MAX_CHARS` (test only), `createTestUser(label, options?)` — 14
 - `ConfirmDialog` (existing; 28's waiting-state change applies as is)
 
@@ -814,56 +814,13 @@ Files touched:
 `QueryStateBanner`, `trackWrite`) and 14's bounds. The rubric sends any spec with a reused contract to Opus.
 Nothing requires high: no migration, no rule, and the pure core is already written and run.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/30-family-profile.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/30-family-profile.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/30-family-profile.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 30 nella tabella dell'indice passano a «implemented <data>»
-```

@@ -142,7 +142,7 @@ Owner (applied):
   account» and `doc/guide/guided-testing.md`, none of which this spec edits.
 - **D37 (2026-12-10)** — «Decidi nel redesign», for the department tints only; A-34-3 applies
   the same treatment to the button hover by analogy (adopted, not the owner's).
-- **D61 (2026-12-10)** — real Anthropic calls for guided tests: 15, all assigned to specs 01-03.
+- **D61 (2026-12-10)** — real Anthropic calls for verifications: 15, all assigned to specs 01-03.
   This spec makes none.
 - **D47/D12** — `AI_ALLOWED_UIDS` exists (14); SETUP troubleshooting names its 403.
 - **D62, D63, D65, D66, D67, D68 (2026-12-10)** — no effect here: none of the lines this spec
@@ -488,8 +488,7 @@ processi», exit 0. Diff:
      process.exit(0);
 ```
 
-Header comment :25-26, starting from the text specs 01 (`prepareContext`), 24 and 27 (their options) and 33
-(`--scheme`, `--motion`) leave — none of them rewrites these two lines — becomes: «`--chiudi` closes the windows still alive (every
+Header comment :25-26 (no earlier spec of the series touches the script) becomes: «`--chiudi` closes the windows still alive (every
 `collaudo-finestre` process tree) and exits. **Windows only** (`taskkill`): elsewhere it refuses
 and exits 1 instead of guessing with `pkill`, which would match the caller itself.» JSDoc of
 `closeTourWindows` gains `@throws Outside Windows`. Signature unchanged: `closeTourWindows():
@@ -728,7 +727,7 @@ with the rules, the Firebase Hosting option and the static-export config are gon
 becomes a collections list checked against the rules, `src/docs-consistency.test.ts` guards
 deploy commands, versions and request examples, the alias confirmation wiring is pinned,
 `--chiudi` is Windows only) REPLACES the block's single entry, which goes to `git log`.
-«Guided tests closed»: one line («Docs and tests alignment»: phases A-E green, tour <outcome>) is added
+«Guided tests closed»: one line («Docs and tests alignment»: phases A-E green, phase F <outcome>) is added
 and the block's oldest line is removed, so it keeps 8 lines (the full record stays in
 `doc/guide/guided-testing.md`).
 
@@ -739,10 +738,9 @@ subcategory» / «, and subcategory»; Documentation: one line «Fixed the setup
 indexes are now deployed with the rules, and the Firebase Hosting option that could not build is
 gone».
 
-**doc/guide/guided-testing.md** — starting from the text spec 33 leaves (33 rewrites the tooling
-bullet :31-32 to «(usage in its header; `--scheme=dark` and `--motion=reduce` for theme and
-motion)»; :66 is de6e64a text): :31-32 «(`--chiudi` is Windows only; usage in its header;
-`--scheme=dark` and `--motion=reduce` for theme and motion)»; :66
+**doc/guide/guided-testing.md** — the tooling bullet of `scripts/collaudo-finestre.mjs` (no earlier
+spec of the series rewrites it): «(usage in its header)» → «(`--chiudi` is Windows only; usage in its
+header)»; in «A live window, on request»: «`--chiudi` closes whatever is still open» →
 «`--chiudi` (Windows only) closes whatever is still open»; closed-test record appended to the
 record list (new entry: no existing entry covers this test). (:159 is 03's.)
 
@@ -800,9 +798,9 @@ Stack: `src/docs-consistency.test.ts` fails otherwise.»
   media query (32/33),
   `PantryItem` factory fields (10, 21), the AGENTS §7 sentence (01/02/03), the README extract block
   (02/14). The text written is what the code says THEN.
-- **Never dictate clicks or credentials** (WORKFLOW § 2, obligation 4). Here this means the two tour
-  windows of phase F open already signed in through `scripts/collaudo-finestre.mjs`; the rest of the
-  tour is read in chat.
+- **Every phase is the session's** (WORKFLOW § 2). Here this means the two app pages of phase F are
+  captured by the `collaudo` skill, and the rewritten documents are shown in the artifact, old text
+  beside new.
 - **Series labels never enter code, comments or test names.** Here this means no D-number, spec
   number or defect id in the files above; dates may appear in docs.
 
@@ -875,7 +873,7 @@ Gates (phase B), each expected 0 hits unless stated:
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Nothing visible or stored changes: phases A-E run without a browser. Phase F needs the emulators and one
 fixture user (`createTestUser('lettore-fenicottero')`, one recipe «Torta ornitorinco» through
@@ -916,9 +914,10 @@ fixture user (`createTestUser('lettore-fenicottero')`, one recipe «Torta ornito
   stream-loop docblock); E4 the pair — the rules suite of the browser run in phase A (owner reads, intruder
   refused) is green with the trimmed `firebase.json`; E5 `--chiudi` outside Windows: the phase C command
   prints `THROWS`, and `grep -n "pkill" scripts/collaudo-finestre.mjs` → 0.
-- **F — Giro guidato** (owner, at their go; one item per message; the documents are quoted in chat as
-  rewritten, the two app windows open through `MSYS_NO_PATHCONV=1 node scripts/collaudo-finestre.mjs
-  --email=<fixture> --password=<fixture>` and are closed by the agent after each answer):
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). Items 1-3 are documents: the artifact shows each
+  passage before and after, as rewritten. Items 4-5 are app pages, captured by the `collaudo` skill signed
+  in as the fixture (`WORKFLOW.md` § 3) and shown beside the paragraph they prove; the pages themselves
+  do not change (`identica`):
   1. SETUP Step 4 as rewritten. Expected: one command that deploys rules and indexes, the «No» to the
      index-deletion question, the «Enabled» check. Bug: a step the owner could not follow on a fresh
      project.
@@ -926,15 +925,16 @@ fixture user (`createTestUser('lettore-fenicottero')`, one recipe «Torta ornito
      a remedy in plain words. Bug: a row that names a message the app never shows.
   3. README «Database Schema». Expected: seven collections, each with its type and file; no copied
      interface. Bug: a collection the owner knows that is missing.
-  4. `--url=/ricette --width=390`: DESIGN.md's rewritten flat-mobile paragraph beside the window.
+  4. `/ricette` at 390×844: DESIGN.md's rewritten flat-mobile paragraph beside the picture.
      Expected: the page background flat, the recipe cards with their border and soft shadow, as the
-     paragraph says. Bug: the paragraph describes something the window does not show.
-  5. `--url=/ricette/<torta>` at 1600 px: the pointer over an outline button («Modifica»). Expected: full
+     paragraph says. Bug: the paragraph describes something the picture does not show.
+  5. `/ricette/<torta>` at 1600 px: the pointer over an outline button («Modifica»; a `script` step
+     hovers it). Expected: full
      sage fill with cream text, as DESIGN.md §5 now says. Bug: a soft tint, or the text unreadable.
-  Not covered by the tour: how README and SETUP render on GitHub (the owner may read them in the PR); the
-  hover that stays after a tap on a touch screen (no touch device in the tour).
-- **G — Ripristino.** Every mutation reverted (`git diff` shows only the planned files); windows closed
-  with `--chiudi`; the fixture user and its recipe deleted; the scratch seed deleted; emulators and dev
+  Not covered by the captures: how README and SETUP render on GitHub (the owner may read them there after the merge); the
+  hover that stays after a tap on a touch screen (no touch device in the captures).
+- **G — Ripristino.** Every mutation reverted (`git diff` shows only the planned files);
+  the fixture user and its recipe deleted; the scratch seed deleted; emulators and dev
   server stopped; `node ~/.claude/processi-collaudo.mjs` → zero; the outcome recorded in
   `doc/guide/guided-testing.md` and in one line of CLAUDE.md «Guided tests closed».
 
@@ -966,9 +966,9 @@ ceilings on the measured result).
 | .impeccable/design.json | outline description and hover css, two rule strings (same keys) | ≈ 0 |
 | AGENTS.md (no ceiling) | Four rewrites in place, each named in 4.7: Quick Reference row :98 «Total kcal instead of per serving» (+100); §7 «Model» paragraph, starting from the text spec 03 leaves, one sentence (+190); §9 «Meal types and canonical order» :372 (+20); §9 «Copy plan» :397, starting from the text spec 12 leaves, one sentence (+95). No new row | ≈ +400 |
 | CLAUDE.md (ceiling 40,000) | Outside the two capped blocks: Tech Stack «Frontend» row versions (0), Nutrition bullet :115 (+80) → ≈ +80 (≤ 450). «Recent Changes»: this spec's entry REPLACES the single entry in place (net = new entry − replaced entry, measured). «Guided tests closed»: one line in, the oldest out (≈ 0) | ≈ +80 outside the blocks |
-| WORKFLOW.md § 3 (ceiling 12,000) | Unchanged: its `--chiudi` line (:311) describes the Windows session it runs in; «Mirroring the real account» is 14's (D64) | 0 |
+| WORKFLOW.md § 3 (ceiling 12,000) | Unchanged: its `--chiudi` line («A live window») describes the Windows session it runs in; «Mirroring the real account» is 14's (D64) | 0 |
 | Draft Release Temp.md (ceiling 60,000) | :41, :75, :159 in place; one Documentation line | ≈ +170 (−60 / +230) |
-| doc/guide/guided-testing.md | `--chiudi` Windows only: :31-32 from 33's text, :66 de6e64a text; closed-test record, new entry (:159 is 03's) | ≈ +600 |
+| doc/guide/guided-testing.md | `--chiudi` Windows only: the tooling bullet and «A live window, on request»; closed-test record, new entry (:159 is 03's) | ≈ +600 |
 | doc/guide/dipendenze.md | «How an upgrade is done here», new bullet (no existing bullet covers the docs test): version bumps update README badges and CLAUDE.md, or the docs test fails | ≈ +150 |
 | doc/guide/pantry-matching.md | No change (23 owns :123-124) | 0 |
 | Code comments | `types/index.ts` (7 blocks), `cooking-sessions.ts` (3), `meal-types.ts` (3), `claude-stream-loop.ts` (1), `estimate-calories/route.ts` (1), `collaudo-finestre.mjs` header, Italian-comment sweep | n/a |
@@ -1044,56 +1044,13 @@ change. Medium suffices: every check is mechanical or a stated reading checklist
 
 ---
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/34-docs-tests-alignment.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/34-docs-tests-alignment.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/34-docs-tests-alignment.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 34 nella tabella dell'indice passano a «implemented <data>»
-```

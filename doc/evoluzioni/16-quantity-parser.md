@@ -974,7 +974,7 @@ No E2E for «(non adattata)»: it is page appearance only; closed by 6.2-7, 6.5 
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures: one throwaway script in `e2e/scratch/` (gitignored) seeding the emulators through the
 Admin SDK with two users, so that every page opens already in the state to look at (the shopping
@@ -1018,9 +1018,8 @@ list has no week in its URL, `lista-spesa/page.tsx:30` starts on the current wee
 - **E — Casi negativi.** Expected: pantry `olio` 6 cucchiai seeded → the `olio` row «2 o 3
   cucchiai» is not in «Hai già in casa» (`classifyPantryAvailability` → `badge`, asserted in node
   over the seeded data); «un po'» and «1 lattina (400 g)» never scaled at any servings.
-- **F — Giro guidato** (owner's go first; one item per message; windows opened by
-  `node scripts/collaudo-finestre.mjs --email=… --password=… --url=… --width=390` with the fixture
-  identity of the item, never dictated; closed by the helper after each item):
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures at 390×844,
+  each item with the `accesso` of the fixture identity it names (`WORKFLOW.md` § 3):
   1. `collaudo-quantita`, `/ricette/<zuppa>/cooking` (resumes at 8 people). Must: «(non adattata)»
      next to *brodo*, *burro*, *limone* and *pelati* only, their text as seeded; sentence
      «…adattate, tranne quelle segnate»; *sale* «1 pizzico»; *farro* «3 tazza»; *olio* «4 o 6
@@ -1031,7 +1030,7 @@ list has no week in its URL, `lista-spesa/page.tsx:30` starts on the current wee
   3. `collaudo-quantita-famiglia`, `/lista-spesa` (this week, family). Must: *farina* «2000 g»,
      *scorza* «1 limone», *ricotta* «1 confezione (250 g)». Bug: «2 g», «mezzo limone»,
      «2 confezione (250 g)».
-  Not covered by the tour: dark theme (the helper has no theme option; the mark uses the same
+  Not covered by the captures: dark theme (the mark uses the same
   `text-muted-foreground` token as the quantity span, `ingredient-list-collapsible.tsx:202`), step
   tokens (unchanged code path, `step-description.test.ts`), the deduction dialog (E2E 1), «Aggiungi
   alla dispensa» (E2E 2).
@@ -1045,7 +1044,7 @@ list has no week in its URL, `lista-spesa/page.tsx:30` starts on the current wee
 ## 8. Rollout
 
 - Firestore rules/indexes: none. Environment variables: none. Code-only deploy.
-- Owner steps: none beyond the tour (F).
+- Owner steps: none beyond the OK on the artifact.
 - Closing measure: Jest files of section 6 green, `npm run test:e2e` green including
   `e2e/quantities.spec.ts` (2 tests); after deploy, the owner's own list of an old week shows no
   fragment like «/2» or «-3» in a merged row (looked at once, nothing recorded from their data).
@@ -1059,12 +1058,12 @@ on the measured result.
 
 | Document | Change | Net chars |
 |---|---|---|
-| CLAUDE.md | **Outside the two capped blocks (+338, ≤ 450):** (1) «Family plan», legacy-invariant bullet (`:126`), from the de6e64a text (specs 08, 09 and 12 add or rewrite other bullets of the section, not this one): «quantities byte-for-byte as written» → «quantities byte-for-byte as written per contribution (a row with 2+ contributions is a sum and follows `mergeQuantities`, on old weeks too)» (+104). (2) «Family plan», scaling-factor bullet (`:127`), from the de6e64a text: «(`aggregateIngredients`/`mergeQuantities` untouched)» → «(the merge never knows about people)» (−16). (3) «Pantry matching», new bullet (new bullet: no existing bullet covers quantity reading; spec 10's bullet there is about pantry alerts): «Read a quantity string only through `parseQuantityExpression()` (`lib/utils/quantity.ts`): one quantity per string, number words read; `parseQuantity` = amounts only, ranges/pinches/two-quantity strings → `unparsable`; « + » is the merge separator» (+250). The function-level detail (`NUMBER_WORD_RE`, `SECOND_QUANTITY_RE`, buckets) lives in AGENTS.md and the domain guide. **«Recent Changes»:** this spec's entry (about 470 characters: one quantity parser; list sums fixed on every plan, old weeks included; «(non adattata)» in cooking) REPLACES the block's single entry, which goes to `git log`. **«Guided tests closed»:** one line added («One quantity parser»: phases A-E, tour F outcome) and the block's oldest line removed, so it keeps 8 lines. | +338 outside the blocks |
+| CLAUDE.md | **Outside the two capped blocks (+338, ≤ 450):** (1) «Family plan», legacy-invariant bullet (`:126`), from the de6e64a text (specs 08, 09 and 12 add or rewrite other bullets of the section, not this one): «quantities byte-for-byte as written» → «quantities byte-for-byte as written per contribution (a row with 2+ contributions is a sum and follows `mergeQuantities`, on old weeks too)» (+104). (2) «Family plan», scaling-factor bullet (`:127`), from the de6e64a text: «(`aggregateIngredients`/`mergeQuantities` untouched)» → «(the merge never knows about people)» (−16). (3) «Pantry matching», new bullet (new bullet: no existing bullet covers quantity reading; spec 10's bullet there is about pantry alerts): «Read a quantity string only through `parseQuantityExpression()` (`lib/utils/quantity.ts`): one quantity per string, number words read; `parseQuantity` = amounts only, ranges/pinches/two-quantity strings → `unparsable`; « + » is the merge separator» (+250). The function-level detail (`NUMBER_WORD_RE`, `SECOND_QUANTITY_RE`, buckets) lives in AGENTS.md and the domain guide. **«Recent Changes»:** this spec's entry (about 470 characters: one quantity parser; list sums fixed on every plan, old weeks included; «(non adattata)» in cooking) REPLACES the block's single entry, which goes to `git log`. **«Guided tests closed»:** one line added («One quantity parser»: phases A-E, phase F outcome) and the block's oldest line removed, so it keeps 8 lines. | +338 outside the blocks |
 | AGENTS.md | (1) Quick Reference row «Quantity format» (`:33`), from the de6e64a text (no earlier spec rewrites it), whole row becomes: «\| Quantity format \| Fractions shown (`1 1/2`), or a module reading quantities with its own regex (`1.000 g` read as 1 g) \| Output decimals (`1,5`); read only through `parseQuantityExpression()` (`quantity.ts`): thousands point only before g/ml, one quantity per string, `un`/`mezzo` read, pinches never scaled \|» (+241). (2) Row «Scaling a legacy plan» (`:121`), problem cell, from the de6e64a text (spec 09 cites the row, does not rewrite it): «existing shopping lists would change on their own after a deploy» → «each legacy contribution would change on its own after a deploy (only the scaler is bypassed: a row with 2+ contributions is a sum and follows `mergeQuantities`)» (+97). (3) § 9 «Shopping list scaling» (`:376`), starting from the text spec 12 leaves (12 rewrites its `collectPlanRecipeIds` sentence; this spec does not touch it): one sentence appended at the end of the paragraph, «In cooking, an unreadable quantity (`un po'`, two quantities in one string) is left as written and marked «(non adattata)» (`scaleIngredientList`); on the list it is copied as written, unmarked.» (+195). (4) § 9 aggregation bullet (`:405`), from the de6e64a text: «quantities summed per convertible dimension (mass→g, volume→ml) and reformatted (g↔kg, ml↔l), `" + "` fallback for non-convertible or mixed units» → «quantities read by `parseQuantityExpression()`, summed per dimension (mass→g, volume→ml, reformatted g↔kg, ml↔l) or identical count unit, ranges end by end, `" + "` for the rest; only digit-free leftovers deduplicated» (+72). No new row: three rewrites and one sentence. | +605 |
 | doc/guide/pantry-matching.md | Starting from the text specs 06, 07, 10 and 15 leave (06 and 07 change only `:179-188`; 10 adds rows to «Where it lives», extends the tests list and adds the «Pantry page» section, and keeps the `:13` row, the contract and «Stock comparison»; 15 appends one sentence to «Trivial ingredients» (:73-79); the edits here, at :13, :27-28 and :67, do not touch that paragraph). (1) «Where it lives», row `:13` (as 10 leaves it): «Name normalisation, quantity parsing, trivial list» → «Name normalisation, quantity sums and `parseQuantity` (reading through `quantity.ts`), trivial list» (+49); new row (new row: no existing row covers it) «\| Quantity reading: one parser for scaling, sums and the pantry \| `src/lib/utils/quantity.ts` (`parseQuantityExpression`, `formatItalianNumber`) \|» (+147); the tests list as spec 10 leaves it gains «, `quantity.test.ts`, `ingredient-scaler.test.ts`» (+49). (2) «Contract» (`:27-28`, de6e64a text): names unchanged; one sentence added, «`parseQuantityExpression` lives in `quantity.ts`, which imports nothing; `parseQuantity` reads through it.» (+109). (3) «Stock comparison» (`:67`, de6e64a text): «a `" + "` concatenation or an unparsable quantity (`q.b.`) → `unparsable`» → «a `" + "` concatenation or a quantity that is not one single amount (`q.b.`, a pinch, a range «2-3 cucchiai», two quantities «1 kg e 200 g») → `unparsable` («1.000 g» is 1000 g, «una cipolla» 1 count)» (+127). | +481 |
 | Draft Release Temp.md | Bug Fixes, two entries: «Fixed shopping list totals that came out wrong when several recipes shared an ingredient — e.g. "1.000 g" + "200 g" showed "201 g", two "1 spicchio" next to a "q.b." counted once, "2-3" + "2-3" showed "4 -3" — also on past weeks.» and «Fixed serving changes reading "1.000 g" as 1 g, "1 1/2" as 1 and "2 o 3" as 2, and leaving "circa 200 g", "½ bicchiere", "una cipolla" or "mezzo limone" unchanged; a pinch of salt no longer doubles.» Improvements, one entry: «Cooking mode now marks "(non adattata)" any quantity it cannot adapt to the servings, including two quantities in one line ("1 kg e 200 g", "1 lattina (400 g)"), which are no longer half-scaled.» Nothing removed. | +630 |
 | README.md | `:91` «Italian Decimal Format» bullet gains « — thousands ("1.000 g"), mixed fractions, ranges, "una" and "mezzo" read correctly». | +83 |
-| doc/guide/guided-testing.md | The closed test's full record (fixtures, phases A-G, tour F1-F3 outcome), as the guide records every closed test. | +~900 |
+| doc/guide/guided-testing.md | The closed test's full record (fixtures, phases A-G, outcome of F items 1-3), as the guide records every closed test. | +~900 |
 | Code comments | `ingredient-aggregator.ts:73-76`, `:78-82` (one sentence, 4.4), `:158-164`; `ingredient-scaler.ts` header (rewritten in 4.3); `cooking/page.tsx:181-184`; `pantry-batch.ts:83-86` «(mirror of mergeQuantities)» → «(mass/volume segments only; counts and ranges stay 1 pz with the note)». | in code |
 
 No change to DESIGN.md, WORKFLOW.md, SETUP.
@@ -1144,57 +1143,14 @@ cases (10 parser, 7 scaler, 10 aggregator, 3 matching, 1 deduction, 2 component)
 specs and the next planning session, and changes visible figures on old lists. Nothing requires
 high: the code is written and run.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/16-quantity-parser.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/16-quantity-parser.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/16-quantity-parser.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/pantry-matching.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 16 nella tabella dell'indice passano a «implemented <data>»
-```

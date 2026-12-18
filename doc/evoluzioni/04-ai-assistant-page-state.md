@@ -5,7 +5,7 @@
 
 Line numbers: commit de6e64a, 2026-12-10. Series labels (spec numbers, D-numbers, defect ids) appear only in this spec, never in code, comments or test names.
 
-Starting point: specs 01-03 have landed. 01 delivers `ParsedRecipe[]` from `aiRecipesToParsed` (type unchanged, `src/lib/utils/recipe-parser.ts:7-22`) and removes the markdown parser; 02 moves chat, format and extract to the NDJSON protocol (`aiStreamResponse` / `readAiStream`, `AiPhase`, the phase indicator) and stores `rawContent` as a string; 03 maps transport errors. 01 also adds the optional `prepareContext` of `openTourWindows` (`scripts/collaudo-finestre.mjs`), which this spec's guided tour reuses as is, and creates `e2e/ai-assistant.spec.ts` (user `createTestUser('assistente-json')`) and `src/components/recipe/extracted-recipe-preview.test.tsx`, and already shows «4 porzioni (presunte)» through a private constant `DEFAULT_SERVINGS_WHEN_MISSING` in `extracted-recipe-preview.tsx`; 02 creates `src/components/recipe/recipe-chat-input.test.tsx`, `src/app/api/chat-recipe/route.test.ts`, the `AiWaitStage` type and the page's and chat's `waitStage` state, deletes `cleanReply`, puts the family context in `system[1]` and leaves `existingRecipes` destructured and `recipeContext` in the user text block; 03 moves the nutrition fetch into `requestNutritionEstimate` and adds the fake Anthropic of the browser suite. This spec keeps the NDJSON protocol, the adapter and the error mapping as they are: it changes who holds the state of the assistant page, how a previewed recipe is enriched and saved, and what the chat client sends every turn. The few places where it edits a file of 01-03 are named in § 4 and § 11.
+Starting point: specs 01-03 have landed. 01 delivers `ParsedRecipe[]` from `aiRecipesToParsed` (type unchanged, `src/lib/utils/recipe-parser.ts:7-22`) and removes the markdown parser; 02 moves chat, format and extract to the NDJSON protocol (`aiStreamResponse` / `readAiStream`, `AiPhase`, the phase indicator) and stores `rawContent` as a string; 03 maps transport errors. 01 also creates `e2e/ai-assistant.spec.ts` (user `createTestUser('assistente-json')`) and `src/components/recipe/extracted-recipe-preview.test.tsx`, and already shows «4 porzioni (presunte)» through a private constant `DEFAULT_SERVINGS_WHEN_MISSING` in `extracted-recipe-preview.tsx`; 02 creates `src/components/recipe/recipe-chat-input.test.tsx`, `src/app/api/chat-recipe/route.test.ts`, the `AiWaitStage` type and the page's and chat's `waitStage` state, deletes `cleanReply`, puts the family context in `system[1]` and leaves `existingRecipes` destructured and `recipeContext` in the user text block; 03 moves the nutrition fetch into `requestNutritionEstimate` and adds the fake Anthropic of the browser suite. This spec keeps the NDJSON protocol, the adapter and the error mapping as they are: it changes who holds the state of the assistant page, how a previewed recipe is enriched and saved, and what the chat client sends every turn. The few places where it edits a file of 01-03 are named in § 4 and § 11.
 
 ## 1. The problem today
 
@@ -96,7 +96,7 @@ Goal: the assistant page keeps each tab's work for the life of the document, sav
 - **AC14** A failed chat send (network, HTTP error, stream error, family validation) puts text and photos back in the field, removes the user bubble, shows the error as a warning above the field, and adds nothing to the history; family validation fails before anything is cleared or sent; while a turn is in flight the field, «Allega» and «Invia» are disabled and the store refuses draft edits. Proof: E2E `should give back text and photos when a chat send fails`; Jest `failChatTurn`, store test for the family case (no fetch).
 - **AC15** Every chat turn sends the cookbook summary (snapshot taken at the first turn sent with a ready cookbook) and the route puts it in the last system block; the user message carries no cookbook prefix; send waits for the recipes query; a turn sent while the query is in error carries no cookbook and leaves the snapshot empty, so the first turn after the query recovers takes it. Proof: E2E (intercepted body of turn 1 and turn 2: `message` without «RICETTARIO», `existingRecipes` with the seeded decoy); E2E `e2e/ai-routes.spec.ts` `should pass the cookbook to the model on a chat turn` (fake Anthropic hit count); Jest route test (cookbook block on a turn with 22 history entries, after the family block; none with an empty cookbook); Jest store test `should take the cookbook snapshot once the recipes query recovers`.
 - **AC16** Chat object URLs are revoked when the conversation is dropped («Nuova conversazione», user change, sign-out), never while a bubble or the draft shows them. Proof: Jest store test (`URL.revokeObjectURL` called with every URL of messages and draft on reset, not on failure).
-- **AC17** Another user signing in on the same document sees an empty assistant. Proof: Jest store test (auth callback with a different uid resets); guided phase B.
+- **AC17** Another user signing in on the same document sees an empty assistant. Proof: Jest store test (auth callback with a different uid resets); phase B.
 - **AC18** (D68) «Logout», from any page of the app, with unsaved assistant work in any tab asks `ConfirmDialog` first («Uscire dall'account?»); «Annulla» keeps the session and the work; with nothing unsaved it signs out at once. Proof: E2E `should ask before signing out with an unsaved preview` (after «Annulla» the preview saves: one Firestore doc); Jest `header.test.tsx` cases `should ask before signing out with unsaved assistant work`, `should keep the session when the sign-out is cancelled` and `should sign out at once with nothing unsaved`; Jest store test `should report unsaved work of every tab to the header until it is saved`.
 - **AC19** The test account keeps today's guards: PDF and text actions return with today's toasts, the chat stays disabled. Proof: Jest store test `should not call fetch for the test account`.
 
@@ -129,7 +129,7 @@ Adopted, reversible (each with its reason):
 11. **Unsaved work** = a request in flight, a card not saved, a chat with messages or a non-empty chat draft, or free text typed and not yet submitted. The native `beforeunload` prompt is browser-imposed: a documented exception to «never `confirm()`», the same one 15 notes for the form.
 12. **Failed send → `StatusBanner` warning «Messaggio non inviato» above the field**, closed by «Chiudi» or by the next send.
 13. **D68's dialog reads one selector, and the store reset follows the auth state.** The header's «Logout» is the app's only sign-out control (`header.tsx:52`; § 4.5), and it asks only when `useAiAssistantHasUnsavedWork()` is true — the same `hasUnsavedAssistantWork` that drives `beforeunload`, over all three tabs. Texts: «Uscire dall'account?» / «Le ricette generate e la conversazione non salvate dell'Assistente AI verranno eliminate.», confirm «Esci», cancel «Annulla». After the sign-out, or on any other uid change seen by `onAuthStateChanged` (a session ended elsewhere), the store resets and revokes the chat URLs; results of requests started by the previous user are dropped (generation counter). A uid change the user did not ask for resets without asking: nothing can be saved for a user who is no longer signed in.
-14. **The guided tour serves mocked AI responses through 01's `prepareContext` option of `openTourWindows`** (`context.route` installed before the first page): no real AI call and no cost for a state-management spec; `scripts/collaudo-finestre.mjs` is not touched.
+14. **Phase F serves mocked AI responses through the capture plan's `prepara`** (`context.route` installed before the first page): no real AI call and no cost for a state-management spec; `scripts/collaudo-finestre.mjs` is not touched.
 15. **Toasts:** single save keeps «"…" salvata con successo!»; during «Salva Tutte» only failures toast per recipe, then one summary toast. `sendChat` keeps 02's toast for recipes the adapter dropped (`result.dropped > 0`); `extractPdf`/`formatText` keep 01's truncation toast.
 16. **02's client stage `'enriching'` is removed** from `AiWaitStage`, the three label sets and `STAGE_ICONS`: previews now appear before enrichment and the waiting indicator is gone by then (PDF/text: `busy` is false; chat: the turn is complete), so no screen can show it. Each card says «Suggerimenti AI in arrivo…» instead.
 17. **The test-account guard moves into the store unchanged**: `AiAssistantContext.isTestAccount`; `extractPdf`/`formatText` return with today's toasts (page.tsx:235-238, :294-297), `sendChat` returns silently (the chat is disabled for that account, page.tsx:559). 14 replaces the literal on the server side.
@@ -810,7 +810,7 @@ Keeps: header, test-account banner (`user?.email === 'test@test.com'`, 14 replac
 
 ### 4.8 Other surfaces
 
-- **`scripts/collaudo-finestre.mjs`** — not touched: the tour passes 01's `prepareContext` (§ 7).
+- **`scripts/collaudo-finestre.mjs`** — not touched: phase F mocks the AI routes in the capture plan (§ 7).
 - **`lib/hooks/useMealPlanner.ts:630-632`** — `resolveCategoryIds`, nothing else.
 - **`components/layout/header.test.tsx`** — `jest.mock('@/lib/hooks/useAiAssistant', () => ({ useAiAssistantHasUnsavedWork: jest.fn(() => false) }))`; the two existing cases stay, three new cases (§ 6).
 
@@ -937,23 +937,23 @@ Every test below names the mutation that turns it red.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
-Fixtures (throwaway script `e2e/scratch/assistente-stato-seed.mjs`, Admin SDK on the emulators): user `cuoco-fenicottero` with recipes «Risotto fenicottero», «Polenta ornitorinco» and categories «Primi», «Dolci»; second user `cuoca-ornitorinco` with no recipe; both with local passwords chosen by the script. Mocked AI answers in `e2e/scratch/assistente-stato-mock.mjs`, passed to `openTourWindows({ …, prepareContext })` (01's option, unchanged). Emulators plus `next dev` with `ANTHROPIC_BASE_URL` on 03's fake (started by the seed script). No real AI call.
+Fixtures (throwaway script `e2e/scratch/assistente-stato-seed.mjs`, Admin SDK on the emulators): user `cuoco-fenicottero` with recipes «Risotto fenicottero», «Polenta ornitorinco» and categories «Primi», «Dolci»; second user `cuoca-ornitorinco` with no recipe; both with local passwords chosen by the script. Mocked AI answers in `e2e/scratch/assistente-stato-mock.mjs`, the `prepara` module of the capture plan (phase F). Emulators plus `next dev` with `ANTHROPIC_BASE_URL` on 03's fake (started by the seed script). No real AI call.
 
 - **A — Invarianza.** Expected before running: `npx tsc --noEmit` clean, `npm run test` all green, `npx next build --webpack` ok, then the whole `npm run test:e2e` last, all green, with the test count read before this spec's changes (after 03) plus 7 (six in `ai-assistant.spec.ts`, one in `ai-routes.spec.ts`).
 - **B — Cambio di contesto.** Expected: signed in as `cuoco-fenicottero` with one unsaved preview, «Logout» tapped on «Pianificatore» opens «Uscire dall'account?»; «Annulla» keeps the session and, back on the assistant, the preview; «Logout» again, «Esci», then sign in as `cuoca-ornitorinco` in the same window → the assistant page shows no preview and an empty chat; Firestore of `cuoca-ornitorinco` has no recipe. Script-driven (Playwright), asserted on the page state and on Firestore.
 - **C — Comportamento nuovo.** Script with route mocks, expected outcomes stated per step: (1) PDF with 3 recipes appears before the enrichment mocks answer (mocks delayed 3 s): 3 cards with «Suggerimenti in arrivo…»; (2) a second PDF appends → 6 cards; (3) a failing third PDF → 6 cards, error banner; (4) «Salva Tutte» double-clicked → 6 docs; (5) chat: 3 sends, the 3rd failing → bubble gone, text back, history of the 4th request has 4 entries.
 - **D — Sotto la UI.** Expected: a chat turn POSTed over HTTP to the local app with `existingRecipes` holding «Risotto fenicottero» and a 22-entry plain-text history reaches 03's fake once (`hits('Risotto fenicottero') === 1`; the fake answers 400 to a tool request, so the stream ends with an error line); the same turn with `existingRecipes: []` gives 0 hits. Where the block sits in `system` is closed by the Jest route test, green.
 - **E — Casi negativi.** Expected: chat 422 (refusal) → text back, warning with the refusal message; suggest 429 on 2 of 3 recipes → toast «Suggerimenti AI pronti per 1 ricetta su 3: completa le altre a mano.» and selectors visible on the 2 cards.
-- **F — Giro guidato** (at the owner's go, before the commit; windows opened with `scripts/collaudo-finestre.mjs` through `openTourWindows` + 01's `prepareContext`, signed in as the fixture; never clicks or credentials dictated). Six items, one per message:
-  1. `/assistente-ai`, 1600×1000, PDF tab with 3 mocked previews: the cards appear first, then the suggestions fill in. Bug: nothing until all suggestions arrive.
-  2. Same window: go to «Ricette», come back, switch tabs. Must: everything still there. Bug: an empty tab.
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures six items, signed in as the fixture, with the mocked AI answers installed by the plan's `prepara` (`e2e/scratch/assistente-stato-mock.mjs`):
+  1. `/assistente-ai`, 1600×1000, `video: true`, PDF tab with 3 mocked previews: the cards appear first, then the suggestions fill in. Bug: nothing until all suggestions arrive.
+  2. Same page: go to «Ricette», come back, switch tabs. Must: everything still there. Bug: an empty tab.
   3. Phone width 390, chat: a send that fails. Must: text and photo back in the field, amber «Messaggio non inviato». Bug: an error bubble, empty field.
   4. A card without suggestion: Categorie e stagioni block, «4 porzioni (presunte)». Must read clearly; bug: no selectors, or servings missing.
-  5. Reload with an unsaved card: the browser's leave prompt. Must appear; bug: silent reload.
+  5. Reload with an unsaved card: the browser's leave prompt (in no picture: the session records that the prompt was raised). Must appear; bug: silent reload.
   6. Phone width 390, an unsaved card, then «Logout» from «Lista della spesa»: «Uscire dall'account?» with «Annulla» and «Esci», readable on the phone. Must: the dialog, then «Annulla» keeps everything. Bug: straight to the login page.
-  Not covered by the tour: iPhone Safari (no `beforeunload`), real AI answers, dark mode of the new warning (token-based).
+  Not covered by the captures: iPhone Safari (no `beforeunload`), real AI answers, dark mode of the new warning (token-based).
 - **G — Ripristino.** Expected: scratch scripts deleted, emulators stopped, `node ~/.claude/processi-collaudo.mjs` count zero; outcome recorded (§ 9).
 
 ---
@@ -965,7 +965,7 @@ Fixtures (throwaway script `e2e/scratch/assistente-stato-seed.mjs`, Admin SDK on
 - Owner-only steps:
   - On the installed app on an Android phone, send a chat message and lock the screen for 30 s → on unlock either the reply is there or the text is back in the field with «Messaggio non inviato».
   - In Chrome on the computer, leave a preview unsaved and close the tab → Chrome asks to confirm leaving.
-- Measure that closes the spec: the whole E2E run green with the 7 new tests and the tour approved.
+- Measure that closes the spec: the whole E2E run green with the 7 new tests and the owner's OK on the artifact.
 
 ---
 
@@ -977,7 +977,7 @@ Fixtures (throwaway script `e2e/scratch/assistente-stato-seed.mjs`, Admin SDK on
   - §7 «AI Route Authentication» (:338-346) — new bullet after the four existing ones, none of which covers a burst (+230): one `getIdToken(true)` per enrichment batch passed as `AiRequestOptions.authHeader`, at most 3 recipes at a time through the shared `createLimiter` (`lib/utils/concurrency.ts`). No earlier spec of the series rewrites these bullets.
   - Quick Reference «Native `confirm()`/`alert()`» (:85) — the fix cell gains one sentence (+110): the browser's own `beforeunload` prompt for unsaved work is the exception (assistant page). No earlier spec rewrites this row.
   - Quick Reference «Images replayed in the history» (:95) — last sentence rewritten, same length (±0): «`ApiHistoryMessage.content`» → «`ChatHistoryEntry.content` (`lib/utils/ai-assistant-state.ts`)». No earlier spec rewrites this row.
-- **doc/guide/guided-testing.md** — +1,400: full record of this guided test (≈ +1,100) and one paragraph on the route-mock pattern for AI pages (`page.route` / `context.route` answering NDJSON for chat/format/extract and JSON for suggest/estimate, so no request reaches Anthropic) (≈ +300). The `prepareContext` option itself is documented by 01.
+- **doc/guide/guided-testing.md** — +1,400: full record of this verification (≈ +1,100) and one paragraph on the route-mock pattern for AI pages (`page.route` / `context.route` answering NDJSON for chat/format/extract and JSON for suggest/estimate, so no request reaches Anthropic) (≈ +300).
 - **README.md** :125-130 — +250: «Cookbook-aware» line rewritten (every message) and a bullet «Your work stays while you move around the app until you close it».
 - **Draft Release Temp.md** — +750: Improved «AI Assistant keeps each tab's results and chat while you move around the app, and asks before closing with unsaved recipes»; Fixed «Save All saves your edited categories, never twice, and reports failures»; Fixed «A failed chat message comes back in the field with its photos»; Improved «Previews appear before suggestions finish»; Improved «Logout asks first when the AI Assistant has unsaved recipes». The entry at :80 (a loading flash when switching tabs) is a different fix and stays.
 - **WORKFLOW.md § 3**: unchanged (0).
@@ -1011,7 +1011,7 @@ Created (full signatures in § 4):
 - `src/lib/hooks/useAiAssistant.ts`: `useAiAssistant`, `useAiAssistantHasUnsavedWork` (the header's D68 flag), `aiAssistantStore`, `AiAssistantState`, `AiAssistantContext`, `AiAssistantActions`, `ENRICHMENT_CONCURRENCY`, `ENRICHMENT_TIMEOUT_MS`.
 - Request field `existingRecipes: CookbookSummaryEntry[]` on every `POST /api/chat-recipe` turn, placed as the last system text block (after 02's prompt and family blocks).
 
-Used: `ParsedRecipe` and the output of `aiRecipesToParsed` (01); `readAiStream`, `AiStreamEvent` result/error, `AiPhase` (`src/lib/api/claude-stream-loop.ts`, type-only), `AiPhaseIndicator` and its label sets, `rawContent` as string, `result.dropped` (02); `requestNutritionEstimate`, error codes and Italian messages surfaced by `readAiStream`, `startFakeAnthropic` (03); `openTourWindows({ prepareContext })` in `scripts/collaudo-finestre.mjs` (01, unchanged); the `recipesReady` expression (`!loading && !error`), written the same way in specs 08, 09 and 27.
+Used: `ParsedRecipe` and the output of `aiRecipesToParsed` (01); `readAiStream`, `AiStreamEvent` result/error, `AiPhase` (`src/lib/api/claude-stream-loop.ts`, type-only), `AiPhaseIndicator` and its label sets, `rawContent` as string, `result.dropped` (02); `requestNutritionEstimate`, error codes and Italian messages surfaced by `readAiStream`, `startFakeAnthropic` (03); the `recipesReady` expression (`!loading && !error`), written the same way in specs 08, 09 and 27.
 
 Explicit contract changes:
 - An earlier direction of the planning session left `existingRecipes` out of the route's schema as dead code («il ramo resta a MORTO»). This spec overturns it and keeps the field live. 14 types it in `ChatRecipeInput` with caps at least as wide as the client's (14 § 4: title ≤ 300, ingredients ≤ 200 × 300, seasons ≤ 10 × 30, at most `COOKBOOK_CONTEXT_MAX_RECIPES` entries), so a body built by `summarizeCookbook` always passes; `sanitizeCookbookSummary` still clips to 120 / 5 × 60 / 5 × 20 in the route.
@@ -1027,56 +1027,13 @@ Files touched: `src/lib/utils/ai-assistant-state.ts` (new), `src/lib/utils/ai-as
 
 **L** — one area, but a new client store that replaces the page's state, seven components (preview, chat input, text input, upload, phase indicator, header, page), one route, five new test files and tests added to seven existing ones (01's preview and E2E files, 02's chat-input and route files, `header.test.tsx`, `ai-routes.spec.ts`, `recipe-parser.test.ts`); it creates contracts that 13, 14, 15 and 17 touch and edits contracts of 01 and 02. **Opus 5.5 · medium**: shared contracts and size L; nothing here needs high (no migration, no security boundary, the hard parts are prototyped).
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/04-ai-assistant-page-state.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/04-ai-assistant-page-state.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/04-ai-assistant-page-state.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Nessuna chiamata vera ad Anthropic: questa spec non ne prevede
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 04 nella tabella dell'indice passano a «implemented <data>»
-```

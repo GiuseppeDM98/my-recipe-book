@@ -69,8 +69,8 @@ client shows a phased indicator (D4) and Italian errors.
   risposta…», «Preparo le schede delle ricette…»), `role="status"`, motion off under
   `prefers-reduced-motion`; the PDF/text loader label follows the phase and starts from the
   first label on every extraction. *Proof:* `ai-phase-indicator.test.tsx`;
-  `recipe-chat-input.test.tsx` «shows the phase» and «second send starts from thinking»; tour
-  F1-F4 (F4 runs two text extractions in a row).
+  `recipe-chat-input.test.tsx` «shows the phase» and «second send starts from thinking»; phase
+  F, items F1-F4 (F4 runs two text extractions in a row).
 - **AC12** — Errors found before the stream (no session 401, empty body 400) keep their HTTP
   status and JSON body. *Proof:* `e2e/ai-routes.spec.ts` (unchanged, chat/format/extract pairs);
   route tests «400 before the stream».
@@ -100,8 +100,8 @@ client shows a phased indicator (D4) and Italian errors.
   exports `maxDuration = 300`, the whole budget the plan gives a 32000-token answer.
 - **D42 (2026-12-10)** — «Sì, fino a 12» more real calls: used for the live measurement that
   settled the gate (strict + web search coexist) and the history format.
-- **D61 (2026-12-10)** — real calls for the guided verification: **11 authorized for this
-  spec** (6 in the checks B-C, 5 in the tour F), invented requests only. Spec 01 has its own 2
+- **D61 (2026-12-10)** — real calls for the verification: **11 authorized for this
+  spec** (6 in the checks B-C, 5 in phase F), invented requests only. Spec 01 has its own 2
   and spec 03 its own 2 under the same decision; none is borrowed from D42's leftover.
 
 **Adopted, reversible (with reason):**
@@ -1406,7 +1406,7 @@ tests.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures: one throwaway user `collaudo-chat@example.test` created on the Auth emulator by
 `e2e/scratch/chat-fasi.mjs`, with a family profile «Adulto 40 anni, Bambino 7 anni, note:
@@ -1439,37 +1439,37 @@ arrival time.
   result (timestamps differ by > 3 s): the stream is not buffered on `next dev`.
 - **E — Casi negativi.** Expected: no token → 401 JSON; empty body → 400 JSON with `error`
   (E2E above, same routes). No per-user resource, so no owner/intruder pair applies.
-- **F — Giro guidato** (owner's go). The scratch script `e2e/scratch/chat-giro.mjs` imports
-  `openTourWindows` from `scripts/collaudo-finestre.mjs` and opens one window on
-  `/assistente-ai` (a second run with `width: 390` for F3), signed in as
-  `collaudo-chat@example.test`, with the `prepareContext` option (01, A14). The hook answers the
-  page's per-recipe enrichment with a fixed JSON through `context.route(…).fulfill`:
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures
+  `/assistente-ai` signed in as `collaudo-chat@example.test`, at 1600×1000 (F3 at 390×844), with
+  `video: true` on every item: here the movement of the wait is what counts. The items are
+  `nuova`: a «before» would spend real calls that D61 does not give. The plan's `prepara` answers
+  the page's per-recipe enrichment with a fixed JSON through `context.route(…).fulfill`:
   `**/api/suggest-category` → `{ success: true, suggestion: { categoryNames: ['Secondi'], season: 'tutte_stagioni' } }`,
   `**/api/estimate-calories` → `{ caloriesPerServing: 450, servingWeightGrams: 300, macrosPerServing: { proteinGrams: 20, carbsGrams: 50, fatGrams: 18 } }`.
-  The tour's only real calls are F1, F2, F3 and F4 ×2 (5 calls); the `enriching` stage and its
-  label still show, because the page sets it before the two fetches.
+  The only real calls of this phase are F1, F2, F3 and F4 ×2 (5 calls), each announced in chat
+  before the capture that makes it; the `enriching` stage and its label still show, because the
+  page sets it before the two fetches.
   F1 desktop, Chat AI, a recipe request: the bubble shows one calm line that changes phase,
   the answer appears all at once, «Ricette generate — vedi sotto» only with cards below. Bug:
   three bouncing dots, live text, or the indicator line jumping.
-  F2 same with «Cerca sul web»: «Cerco sul web…» appears; «Fonti consultate» lists pages that
-  match the recipe. Bug: no searching phase, or sources unrelated.
-  F3 phone window (`--width=390`), light theme, a chat recipe request: indicator legible,
+  F2 same with «Cerca sul web», in dark theme (`tema: "dark"`): «Cerco sul web…» appears; «Fonti
+  consultate» lists pages that match the recipe. Bug: no searching phase, sources unrelated, or the
+  indicator hard to read in dark.
+  F3 phone (390×844), light theme, a chat recipe request: indicator legible,
   terracotta stamp only, the bubble does not overflow. Bug: text cut, stamp off-centre, blue
   ring.
   F4 Testo libero, two formats in a row: each time the loader's italic line starts at «Leggo il
   tuo testo…», then «Metto in ordine la ricetta…», then «Suggerisco categorie…». Bug: static
   label, or the second run opening on «Suggerisco categorie…».
-  Not covered by the tour: dark theme (the tour tool has no theme option at this commit,
-  `scripts/collaudo-finestre.mjs` CLI :168; the indicator uses semantic tokens only, and spec 33
-  adds `--scheme=dark` and checks the assistant in dark), reduced motion (component test), the
+  Not covered by the captures: reduced motion (component test), the
   504/network messages (reader and component tests), the history rebuild (C2 and unit tests).
-  A screen lock during the wait is not in the tour: the tour windows are desktop Chromium, which
+  A screen lock during the wait cannot be captured: the capture browser is desktop Chromium, which
   does not suspend a fetch the way iOS does; the mechanism (stream cut → interrupted message,
   history untouched) is pinned by the reader test «dropped mid-stream» and the component test
   «failed turn leaves the history untouched», and the owner sees it once on their phone after the
   deploy (rollout step 3). (5 calls: F1, F2, F3, F4 ×2)
-- **G — Ripristino.** Expected: windows closed with `--chiudi`, `node ~/.claude/processi-collaudo.mjs`
-  → zero; emulators and dev server stopped; `e2e/scratch/chat-fasi.mjs`, `e2e/scratch/chat-giro.mjs` and the PDF deleted;
+- **G — Ripristino.** Expected: emulators and dev server stopped, `node ~/.claude/processi-collaudo.mjs`
+  → zero; `e2e/scratch/chat-fasi.mjs` and the PDF deleted;
   outcome recorded (section 9).
 
 ---
@@ -1480,7 +1480,7 @@ arrival time.
 - Platform: `"fluid": true` is already in `vercel.json` (01); this spec adds no platform
   setting. The chat's `maxDuration = 300` ships in the route file with the code.
 - Owner steps, one per line, with the expected outcome (the 11 real calls of section 7 are
-  already authorized, D61: no step before the guided verification):
+  already authorized, D61: no step before the verification):
   1. After the deploy, on the phone: Assistente AI → Chat AI → send one recipe request → the
      phase line changes at least once before the answer. If it never changes but the answer
      arrives, Vercel buffers the stream: report it; not blocking.
@@ -1510,7 +1510,7 @@ final text of that line after this spec; spec 03 starts from it.
 | CLAUDE.md «Recent Changes» | the entry below replaces 01's entry (one entry in the block) | entry ≈ 860, 01's removed |
 | CLAUDE.md «Guided tests closed» | one line added; the 2026-09-11 line (ingredient/method sections) leaves, so the block keeps 8; its full record stays in `doc/guide/guided-testing.md` | ≈ +40 |
 | AGENTS.md | rows and paragraphs listed below, each with what it rewrites | +1,490 / −685 ≈ +805 |
-| doc/guide/guided-testing.md | record of this guided test: phases A-G, the 11 real calls with their arrival timings, the cache measure of C2, what the tour did not cover (dark theme, screen lock); the sentence «Tour windows opened with the `prepareContext` option of `openTourWindows`, which answers `/api/suggest-category` and `/api/estimate-calories` with a fixed JSON (`context.route(…).fulfill`): the tour's only real calls are F1, F2, F3 and F4 ×2 (5 calls).» | ≈ +1,520 |
+| doc/guide/guided-testing.md | record of this verification: phases A-G, the 11 real calls with their arrival timings, the cache measure of C2, what the captures did not cover (screen lock); the sentence «The capture plan's `prepara` answers `/api/suggest-category` and `/api/estimate-calories` with a fixed JSON (`context.route(…).fulfill`): the only real calls of phase F are F1, F2, F3 and F4 ×2 (5 calls).» | ≈ +1,520 |
 | README.md | API section: the response blocks of chat, format and extract become NDJSON (event types, error codes); :642 project tree `recipe-parser.ts # Markdown → Recipe parser` → `# ParsedRecipe type, step duration, AI helper fetches`; :155 rewritten whole to «AI-generated recipes (chat, free text, PDF) carry the minutes of a timed step in the `durationMinutes` field; the adapter turns it into `step.duration`» | +650 / −400 ≈ +250 |
 | Draft Release Temp.md | rewrite :58 («…cite its sources» → the sources are the pages it actually used); add «Improved: while Chat AI, Free Text and PDF work, the assistant shows what it is doing (thinking, searching the web, writing)»; add «Fixed long Chat AI answers losing their recipes without warning: the chat now says the answer was too long» | +450 / −60 ≈ +390 |
 | Code comments | `chat-recipe/route.ts` header (:19-42) rewritten; `claude-blocks.ts` :31-37 rewritten; new module headers as in 4.2 | in the code |
@@ -1530,7 +1530,7 @@ no change.
   - **Chat, free text, PDF**: NDJSON phases (`aiStreamResponse`/`readAiStream`), Italian messages for 502/504/network/interrupted, `AiPhaseIndicator` in the chat and phased `EditorialLoader` labels; refusal is an error line on 200 on these three routes
   - **Removed**: the markdown chat grammar (`[RISPOSTA]`/`[RICETTE]`, `parseExtractedRecipes`, `SECTION_HEADER_PATTERNS`) and `claude-tool-loop.ts`
   - **Verified live**: 11 real calls, record in the guided-testing guide»
-- «Guided tests closed», new first line: «- **<session date> — Chat delivery tool + NDJSON phases**: A-G green, 11 real calls; cache read on turn 2 with the family profile; dark theme not seen» (the session writes the outcome it measured, in this shape); the last line, «2026-09-11 — Ingredient/method sections», is removed.
+- «Guided tests closed», new first line: «- **<session date> — Chat delivery tool + NDJSON phases**: A-G green, 11 real calls; cache read on turn 2 with the family profile» (the session writes the outcome it measured, in this shape); the last line, «2026-09-11 — Ingredient/method sections», is removed.
 
 **AGENTS.md — each change with what it rewrites**
 - Quick Reference row :43 «Model refusal on HTTP 200» — rewrites the fix cell (+148); final row: «| Model refusal on HTTP 200 | Sonnet 5.5 can decline a request with `stop_reason: 'refusal'` and no text, on a **200**: the text routes would return an empty recipe, the `json_schema` routes throw a misleading JSON parse error | Every route checks `isRefusal(stop_reason)` (`lib/utils/claude-blocks.ts`) before reading `content`: the three JSON routes answer 422 with `AI_REFUSAL_ERROR`; chat, free text and PDF, whose 200 has already left, write the NDJSON error line `code: 'refusal'` with that message. A new AI route must do the same (2026-12-06) |»
@@ -1565,7 +1565,6 @@ no change.
 | Recipe-scoped assistant reusing the delivery tool and the phases | next planning session (assistente AI sulla ricetta) |
 | Stopping the paid model call when the client goes away (screen lock, closed tab) | spec 03 (wires the `signal`) |
 | Recovering a chat answer produced while the phone was locked (the turn is lost today and stays lost) | next planning session (assistente AI sulla ricetta) |
-| The assistant indicator checked in dark theme during a tour (`--scheme=dark` in `scripts/collaudo-finestre.mjs`) | spec 33 |
 
 ---
 
@@ -1605,8 +1604,7 @@ specs create it again with the `client-auth` mock of today's lines 1-3.
 `deliverAiRecipes`, `AI_UNREADABLE_ERROR`, `AI_TRUNCATED_EMPTY_ERROR`
 (`src/lib/api/deliver-ai-recipes.ts`); `RECIPE_FIELD_RULES` (`src/lib/api/ai-recipe-prompts.ts`);
 `export const maxDuration = 300` in format-recipe and extract-recipes (`src/app/api/format-recipe/route.ts`,
-`src/app/api/extract-recipes/route.ts`); `openTourWindows` with its `prepareContext` option
-(`scripts/collaudo-finestre.mjs`, A14); `"fluid": true` in `vercel.json` (platform setting, not
+`src/app/api/extract-recipes/route.ts`); `"fluid": true` in `vercel.json` (platform setting, not
 a code contract).
 
 **Files touched:** NEW `src/lib/utils/read-ai-stream.ts`, `src/lib/api/ai-stream-response.ts`,
@@ -1637,57 +1635,14 @@ contracts of 01 unchanged. Medium suffices: every outcome
 branch is pinned by a pure test and the live measurements already settled the two API
 unknowns (strict + web search, history format). Real calls: 11 (D61).
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/02-ai-chat-delivery-phases.md`
 
 Recommended: **Opus 5.5 · medium** · size **L**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/02-ai-chat-delivery-phases.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/02-ai-chat-delivery-phases.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Il collaudo prevede 11 chiamate vere ad Anthropic, già autorizzate (D61), con richieste
   inventate: annunciale prima di lanciarle; oltre quel numero serve un mio nuovo OK
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 02 nella tabella dell'indice passano a «implemented <data>»
-```

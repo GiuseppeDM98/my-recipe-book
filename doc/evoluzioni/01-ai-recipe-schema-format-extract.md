@@ -62,7 +62,7 @@ The chat keeps its markdown path, untouched, until spec 02.
 | AC10 | Scope rules hold: the prescriptive sections rule and the family context reach `format-recipe` only; `extract-recipes` sends neither. | route tests › "should keep the prescriptive sections rule out of extraction"; "should pass the family context to formatting only"; "should ignore a family profile sent with the PDF" |
 | AC11 | `streamMessageWithToolLoop` resumes `pause_turn` with the paused turn and no new user message, reports a phase only when it differs from the previous one (consecutive duplicates collapsed, a return to an earlier phase reported again), marks `max_tokens` and the resume cap as `truncated`. | `claude-stream-loop.test.ts` |
 | AC12 | The chat flow is unchanged: `recipe-parser.test.ts` 15/15 and `e2e/ai-routes.spec.ts` green without edits. | whole Jest run and `npm run test:e2e` (phase A) |
-| AC13 | Live, with the 2 real calls the owner authorized (D61): one invented free text and one invented 3-page PDF give 200 with the AC2 shape, quantities with a decimal comma, no fraction, `[QTY]` tokens placed before the name, names capitalized. | guided verification, phase C |
+| AC13 | Live, with the 2 real calls the owner authorized (D61): one invented free text and one invented 3-page PDF give 200 with the AC2 shape, quantities with a decimal comma, no fraction, `[QTY]` tokens placed before the name, names capitalized. | verification, phase C |
 | AC14 | Both route modules export the literal `maxDuration = 300`, and `vercel.json` has `"fluid": true`. | `format-recipe/route.test.ts` › "should allow 300 seconds with Fluid compute on"; `extract-recipes/route.test.ts` › "should allow 300 seconds" |
 | AC15 | Both prompts ask for decimals instead of fractions and for `[QTY:n]` written BEFORE the ingredient's name, with an example. | `format-recipe/route.test.ts` and `extract-recipes/route.test.ts` › "should ask for decimals and the quantity token before the name" |
 
@@ -78,7 +78,7 @@ The chat keeps its markdown path, untouched, until spec 02.
 - D41 — «facciamo in modo che questo caso non capiti se possibile»: `servings` is a required non-nullable integer in the schema; the residual fallback (planner's, reversible) is a preview line `4 porzioni (presunte)`.
 - D42 — live probe of this format: the schema and prompts below are the measured ones, plus the three residual fixes of the measurement (the PDF kept `1/2`, wrote the quantity token after the name, left names in lowercase; A5, A6, A15) and `servings` made non-nullable (D41). These changes were not measured: they are first seen live in phase C.
 - D43 — «Nel passo, non nel nome»: adjectives and preparations go in the step; the name keeps only what changes the product to buy.
-- D61 — real calls for the guided tests: 15 authorized across the series, 2 of them for this spec (one invented free text, one invented PDF, phase C). The session announces each call before launching it.
+- D61 — real calls for the verifications: 15 authorized across the series, 2 of them for this spec (one invented free text, one invented PDF, phase C). The session announces each call before launching it.
 - Old saved data (planner's adopted rule in the series index § 4): no migration of already-saved `N, M unità` quantities; tolerant reading belongs to spec 16.
 
 **Adopted here (reversible)**
@@ -95,7 +95,7 @@ The chat keeps its markdown path, untouched, until spec 02.
 - A11 — Toasts: truncated → `Il documento era troppo lungo: importate le N ricette complete` (PDF) / `La risposta dell'AI si è interrotta: …` (text), singular `importata 1 ricetta completa`; dropped > 0 → `N ricette incomplete non importate`; no recipe left and dropped > 0 → the error `L'AI ha restituito N ricette incomplete: riprova` (singular `una ricetta incompleta`) instead of the empty message, because the user must know a retry can succeed.
 - A12 — The JSON text blocks are joined with `''`, not with `extractTextFromBlocks` (`'\n'`, `claude-blocks.ts:51`): a newline must not land inside a JSON string.
 - A13 — Both routes export the literal `export const maxDuration = 300` and `vercel.json` gains `"fluid": true`. Platform facts (vercel.com/docs/project-configuration/vercel-json, read 2026-12-10): `fluid` enables Fluid compute for the deployment; with Fluid the Hobby plan has 300 s as default and as maximum; a `maxDuration` exported by the route file takes priority over `vercel.json`. So the 300 s no longer depend on a dashboard switch, and the owner only reads the result (§8). Measured output speed: ~130 tokens/s (live measurement of 2026-12-10, series index § 9: 5293 tokens in 40 s, 6806 in 50 s), so 300 s hold about 39,000 output tokens: an extraction answer longer than that is cut by Vercel with a 504 before it reaches `max_tokens` 64000. Today's 16000 cap (~120 s) never got there. Until spec 03 stops the stream at its own deadline (270 s) and answers the Italian `AI_TIMEOUT_ERROR`, the page reads an error body with `response.json().catch(() => ({}))`, so that 504 shows `Errore durante l'estrazione` instead of a JSON parse error. Delivering the complete recipes of an answer stopped by the deadline as `truncated` is in no spec of this series: it goes to the next planning session (area «assistente AI sulla ricetta», spec 03 § 10). Spec 03 starts from these two exports and from `"fluid": true` already in `vercel.json`, and adds the export to the routes that still lack it. Reason: D2 asks for room; the rare very long PDF gets a clean error until spec 03.
-- A14 — `openTourWindows` (`scripts/collaudo-finestre.mjs`) gains the option `prepareContext`, awaited right after `browser.newContext` (line 107) and before the first page opens. It is born here because phase F replays the real PDF answer through `context.route`, which must be in place before the first navigation; later specs (04, 13) use it as is. Reason: one hook instead of a second copy of the window logic in a scratch script.
+- A14 — withdrawn on 2026-12-18. It added a `prepareContext` option to `openTourWindows` (`scripts/collaudo-finestre.mjs`) for the windows of the owner's tour. Phase F is now captured by the `collaudo` skill, whose plan installs `context.route` with `prepara` before the first page opens (§ 7); `scripts/collaudo-finestre.mjs` is not touched.
 - A15 — The quantity token written after the name (`Frullate i ceci lessati sgocciolati [QTY:1]`) is closed in the prompts only: both carry "PRIMA del nome" with an example, a route test pins that text (AC15) and phase C measures it live. The adapter does not reorder a token: moving it in front of the name needs Italian grammar (article, `di`/`d'`, adjectives between name and token, as in the measured step), and the rendered `… ceci sgocciolati 240 g …` is still the right quantity on the right ingredient.
 
 **Overturned from the verdict**
@@ -1010,7 +1010,7 @@ format also `RECIPE_FIELD_RULES`. Order of checks after the call: `isRefusal` �
 `"fluid": true`. It turns Fluid compute on for every deployment, so the 300 s of `maxDuration`
 hold whatever the dashboard said before (A13).
 
-### 4.5 Page, component and tour script
+### 4.5 Page and component
 
 **`src/app/(dashboard)/assistente-ai/page.tsx`**
 - `processExtractedMarkdown` (181-196) → `processDeliveredRecipes(data, emptyMessage, truncatedMessage)`:
@@ -1075,17 +1075,6 @@ hold whatever the dashboard said before (A13).
   `step.description` keeps its tokens for the save.
 - Lines 117-122: always render the servings line:
   `{recipe.servings ? \`${recipe.servings} porzioni\` : \`${baseServings} porzioni (presunte)\`}`.
-
-**`scripts/collaudo-finestre.mjs`** (A14) — `openTourWindows(options)` gains one option; the CLI
-block (156 onward) is unchanged, since a hook is a function and cannot come from the command line.
-- JSDoc (86-94): add `@param options.prepareContext - Optional async hook called with the
-  Playwright BrowserContext before the first window opens (e.g. context.route to replay an AI
-  answer); the windows open after it resolves`.
-- Line 107: after `const context = await browser.newContext({ viewport });` add
-  `if (options.prepareContext) await options.prepareContext(context);`.
-- Header comment, the "Or import it from a throwaway script" lines (28-29): add the example
-  `await openTourWindows({ email, password, windows: [{ url }], prepareContext: async (context) => { await context.route(…) } })`
-  and the sentence "`prepareContext` installs routes or init scripts on the shared context before any page loads".
 
 ### 4.6 Indirect readers (same data read elsewhere)
 
@@ -1208,7 +1197,7 @@ Every test below names the code mutation that turns it red.
 
 ---
 
-## 7. Guided verification
+## 7. Verification (WORKFLOW.md § 2)
 
 Fixtures: a throwaway script in `e2e/scratch/` creates one user (`createTestUser('collaudo-json')`)
 and writes an invented free text and an invented 3-page PDF (index page + 2 recipes; decoy
@@ -1222,7 +1211,7 @@ with `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true` and the two emulator hosts, as in 
 - **C — Comportamento nuovo (2 real calls, authorized by the owner on 2026-12-10, D61; the session announces each one in chat before launching it).** Expected for the text: 200, `recipes.length === 1`, every quantity matches `/^(\d+(,\d+)?\s?\S*|q\.b\.)/` or is a count, no `/`, no `[QTY|DUR|ING:`, title contains *fenicottero* with its case, `servings` an integer, rest not in `prepTime`. Expected for the PDF: 200, 2 recipes (index ignored), `Patate ornitorinco` title, `Cipolla` quantity `0,5`, `Ceci` name without `sgocciolati`, the step that uses ceci has the token BEFORE the name when rendered (`… 240 g di ceci …`), section names verbatim, servings 6, `truncated: false`, `dropped: 0`. Then the script saves one recipe through the UI and reads `recipes/{id}`: tokens point to ids of the same doc. If the PDF's ceci step still renders the quantity after the name, the result is recorded as a residual of A15 and handed to spec 11 (step quantity tokens); it does not fail the phase, because the quantity is still on the right ingredient.
 - **D — Sotto la UI.** Expected: covered by the route Jest tests (truncated, 502, 422) — no live way to provoke `max_tokens` without paying for a long run; stated, not skipped silently.
 - **E — Casi negativi.** Expected: no token → 401 on both routes; a `.txt` file to extract → 400 `Il file deve essere un PDF` (pair with the PDF of phase C as the positive control).
-- **F — Giro guidato** (starts at the owner's go). A scratch script imports `openTourWindows` from `scripts/collaudo-finestre.mjs` (its wait and its closing by tree, as WORKFLOW § 2 requires) and passes the `prepareContext` option this spec adds (A14), which installs `context.route('**/api/extract-recipes', …)` replaying the real PDF answer captured in phase C; one window on `/assistente-ai`, then a second run with `width: 390` (viewport 390×844). The owner uploads any PDF (the reply is the replayed one) and expands the two previews. At most these items: (1) steps read as Italian with quantities, no code-like text — bug: `{{qty:` or `[QTY`; (2) section groups in preparation order — bug: alphabetical or a `Per 6 persone` group; (3) notes show the equipment list — bug: equipment as a step; (4) on a phone the servings and times line wraps cleanly — bug: overlap. Not covered by the tour: chat (unchanged), truncation (Jest only).
+- **F — Prima e dopo** (obligation 5; index § 7, «Phase F»). The `collaudo` skill captures `/assistente-ai` at 1600×1000 and at 390×844 (`WORKFLOW.md` § 3), after phase C: the plan's `prepara` installs `context.route('**/api/extract-recipes', …)` replaying the real PDF answer captured there, and its steps upload any PDF (the reply is the replayed one) and expand the two previews. The items are `nuova`: the starting code cannot read that answer. At most these items: (1) steps read as Italian with quantities, no code-like text — bug: `{{qty:` or `[QTY`; (2) section groups in preparation order — bug: alphabetical or a `Per 6 persone` group; (3) notes show the equipment list — bug: equipment as a step; (4) on a phone the servings and times line wraps cleanly — bug: overlap. Not covered by the captures: chat (unchanged), truncation (Jest only).
 - **G — Ripristino.** Expected: scratch scripts and PDF deleted, emulators and dev server stopped, `node ~/.claude/processi-collaudo.mjs` → 0; outcome line in CLAUDE.md "Guided tests closed", full record in `doc/guide/guided-testing.md`.
 
 ---
@@ -1247,12 +1236,12 @@ Deltas are NET per document for this spec alone; the session measures each file 
 |---|---|---|
 | CLAUDE.md, outside "Recent Changes" and "Guided tests closed" | "Recipe sections" (134) rewritten: in format/extract the section is a field of the AI schema; header patterns (`SECTION_HEADER_PATTERNS`) only for the chat's markdown (≈ +80). "Recipe text and timers" (151) `AI prompts use [ING:n], [QTY:n], and [DUR:N] consistently` rewritten: format/extract deliver `AI_RECIPES_OUTPUT_SCHEMA` JSON turned into `ParsedRecipe` by `aiRecipesToParsed()` (`[QTY:ref]` in step text, `durationMinutes` field); the markdown tokens stay in the chat only (≈ +150). "AI model and prompts", the "Thinking per endpoint" bullet (156) gains: format/extract stream through `streamMessageWithToolLoop()` (`max_tokens` 32000/64000) and export `maxDuration = 300` (`vercel.json` `"fluid": true`) (≈ +150); the prescriptive sections bullet (158) `is mirrored between chat-recipe and format-recipe` → `lives in RECIPE_FIELD_RULES (format) and the chat prompt` (≈ 0). | ≈ +380 (≤ 450) |
 | CLAUDE.md, "Recent Changes" | This spec's dated entry (≤ 700 characters: JSON schema for format/extract, adapter, streamed calls with 32000/64000 tokens and 300 s, preview without codes) REPLACES the 2026-12-06 entry; older entries live in `git log`. | ≈ −800 |
-| CLAUDE.md, "Guided tests closed" | One line for this guided test (≤ 140 characters: phases, the 2 real calls of D61); the oldest line (2026-08-24, meal ordering) leaves, so the block keeps 8 lines; its full record is already in `doc/guide/guided-testing.md`. | ≈ +50 |
+| CLAUDE.md, "Guided tests closed" | One line for this verification (≤ 140 characters: phases, the 2 real calls of D61); the oldest line (2026-08-24, meal ordering) leaves, so the block keeps 8 lines; its full record is already in `doc/guide/guided-testing.md`. | ≈ +50 |
 | AGENTS.md | Row :18 (leftover `[QTY]`) rewritten: the adapter resolves section-first and removes ambiguous refs; the renderer fallback sentence kept (≈ −100). Row :41 (AI quantity references) rewritten: the model numbers ingredients (`ref`), `aiRecipesToParsed()` generates ids (≈ +40). Row :92 (`pause_turn`) rewritten to name `streamMessageWithToolLoop()` next to `createMessageWithToolLoop()` (≈ +90). §5 :269 (Step Duration) rewritten: `extractStepDuration()` gives a value only for ONE time expression (≈ +90). §5 :273-278 (the `[DUR]` prompt snippet block) replaced by one paragraph: `durationMinutes` in the schema for format/extract, `[DUR:N]` in the chat only (≈ −120). §5 :280 (Dynamic Step Quantities) rewritten: converted in the adapter, not the parser (≈ +40). §5 :288 (Sections) rewritten: a schema field for format/extract, header patterns for the chat (≈ +70). §7 :352 (Prescriptive Sections Scope): the "FORMAT_RECIPE_PROMPT §4 (mirror convention…)" clause → `RECIPE_FIELD_RULES`, and "`EXTRACTION_PROMPT` §3 only **preserves**" → "`EXTRACTION_PROMPT` only **preserves**" (the new extract prompt has no numbered sections) (≈ −25). §7 :356 (Model): the `json_schema` sentence names all five non-chat routes (`format-recipe` and `extract-recipes` with `AI_RECIPES_OUTPUT_SCHEMA`); the `max_tokens` sentence is rewritten: 32000/64000 on format/extract, streamed, `maxDuration = 300` literal in the route (≈ +230). New row "Non-streaming call refused for a large `max_tokens`" — new row: no existing row covers it (≈ +300). New row "Truncated JSON loses every recipe → `salvageCompleteRecipes()`" — new row: no existing row covers it (≈ +300). | ≈ +925 |
-| `doc/guide/guided-testing.md` | Full record of this guided test (phases, signals, the 2 real calls of D61). One paragraph on `openTourWindows`'s `prepareContext` option (A14): what it receives, when it runs, the `context.route` replay of a captured AI answer as the example. | ≈ +1,550 |
+| `doc/guide/guided-testing.md` | Full record of this verification (phases, signals, the 2 real calls of D61). | ≈ +1,100 |
 | README.md | :155 (`[DUR:N]` → duration field), :642 (`recipe-parser.ts` description: chat markdown + `extractStepDuration`; add `ai-recipe-adapter.ts`, `ai-recipe-schema.ts`), :894-896 (pipeline: JSON schema → adapter), :1528-1585 (POST /api/extract-recipes: response `{ success, recipes: ParsedRecipe[], dropped, truncated, userCategories, metadata: { model, fileSize } }` replacing the `extractedRecipes` markdown example; error codes add 422 refusal and 502 unreadable or truncated with no complete recipe; Max Output 64,000 tokens, streamed; the Performance lines keep their figures and add "the function stops at 300 seconds: a longer answer ends with an error"); :1195 `10-second serverless function timeout on free tier` → `Recipe import from text or PDF runs up to 300 s (Hobby with Fluid compute)` (≈ +30); spec 03 rewrites it for all AI routes starting from the text 01 leaves. | ≈ +530 |
 | Draft Release Temp.md | Improvements, Assistente AI: "Improved: recipes read from a PDF or formatted from text keep decimal quantities, sections, notes and step timers exactly as delivered, and a PDF too long for one answer now imports only the complete recipes, with a notice, instead of the last one cut in half." Bug Fixes: rewrite :76 to its final state: "Fixed the recipe preview showing internal codes instead of ingredient quantities in the steps." | ≈ +240 |
-| Code comments | Route headers (pipeline) and the `maxDuration` comment (§4.4), extract's scope note (§4.4), `page.tsx` JSDoc (§4.5), `parseExtractedRecipes` JSDoc, `scripts/collaudo-finestre.mjs` header and JSDoc (§4.5), `chat-recipe/route.ts:29-30` ("Output: Same recipe markdown format as /api/extract-recipes" → "Output: recipe markdown read by recipe-parser.ts; the chat is now its only producer"). | in the code |
+| Code comments | Route headers (pipeline) and the `maxDuration` comment (§4.4), extract's scope note (§4.4), `page.tsx` JSDoc (§4.5), `parseExtractedRecipes` JSDoc, `chat-recipe/route.ts:29-30` ("Output: Same recipe markdown format as /api/extract-recipes" → "Output: recipe markdown read by recipe-parser.ts; the chat is now its only producer"). | in the code |
 | WORKFLOW.md, DESIGN.md, SETUP.md, dipendenze.md, pantry-matching.md | no change | 0 |
 
 ---
@@ -1288,7 +1277,6 @@ Deltas are NET per document for this spec alone; the session measures each file 
 | `isTruncated` | `(stopReason: string \| null \| undefined): boolean` | `src/lib/utils/claude-blocks.ts` |
 | `deliverAiRecipes`, `AI_UNREADABLE_ERROR`, `AI_TRUNCATED_EMPTY_ERROR` | `deliverAiRecipes(result: { blocks: unknown[]; truncated: boolean }, label: string): { ok: true; recipes: ParsedRecipe[]; dropped: number; truncated: boolean } \| { ok: false; error: string }` | `src/lib/api/deliver-ai-recipes.ts` |
 | `RECIPE_FIELD_RULES` | `const RECIPE_FIELD_RULES: string` (content rules with the prescriptive sections rule; never imported by extract) | `src/lib/api/ai-recipe-prompts.ts` |
-| `openTourWindows` option `prepareContext` (A14) | `openTourWindows(options: { email: string; password: string; windows: { url: string; title?: string }[]; base?: string; minutes?: number; width?: number; height?: number; prepareContext?: (context: BrowserContext) => Promise<void> }): Promise<string>` — `BrowserContext` from `@playwright/test`; the hook is awaited right after `browser.newContext` (line 107), before the first page; the result is why the wait ended | `scripts/collaudo-finestre.mjs` |
 | `maxDuration` export (format, extract) | `export const maxDuration = 300` (literal) | `src/app/api/format-recipe/route.ts`, `src/app/api/extract-recipes/route.ts` |
 | Fluid compute on | `vercel.json`: `"fluid": true` | `vercel.json` |
 
@@ -1297,75 +1285,32 @@ Deltas are NET per document for this spec alone; the session measures each file 
 - `AI_RECIPE_SCHEMA.servings` is `{ type: 'integer' }` (non-nullable, D41); the TypeScript `AiRecipe.servings` stays `number | null` as in the verdict, for non-strict paths.
 - `aiRecipesToParsed` ranges: dropped outside 1-100 / 1-2880 / 1-9999 instead of clamped 1-50 (A4).
 - New contracts not in the verdict: `validateAiRecipes`, `readAiRecipesOutput`, `normalizeAiQuantity`, `deliverAiRecipes`, `RECIPE_FIELD_RULES`. Spec 02 validates the delivery tool's `recipes` with `validateAiRecipes` and builds `CHAT_SYSTEM_PROMPT` on `RECIPE_FIELD_RULES`.
-- Unchanged and used: `createStepQuantityToken(ingredientId)` (`step-description.ts:18-20`), `renderStepDescription` (`step-description.ts:34-63`), `isRefusal`/`AI_REFUSAL_ERROR` (`claude-blocks.ts:110-125`), `ParsedRecipe` (`recipe-parser.ts:7-22`), `openTourWindows(options)` (`scripts/collaudo-finestre.mjs:95`, extended by A14).
+- Unchanged and used: `createStepQuantityToken(ingredientId)` (`step-description.ts:18-20`), `renderStepDescription` (`step-description.ts:34-63`), `isRefusal`/`AI_REFUSAL_ERROR` (`claude-blocks.ts:110-125`), `ParsedRecipe` (`recipe-parser.ts:7-22`).
 
 **Contracts used from earlier specs:** none (first spec of the series).
 
 **Files**
 - New: `src/lib/utils/ai-recipe-schema.ts`, `src/lib/utils/ai-recipe-adapter.ts`, `src/lib/utils/salvage-json.ts`, `src/lib/api/claude-stream-loop.ts`, `src/lib/api/deliver-ai-recipes.ts`, `src/lib/api/ai-recipe-prompts.ts`; tests `src/lib/utils/ai-recipe-schema.test.ts`, `ai-recipe-adapter.test.ts`, `salvage-json.test.ts`, `extract-step-duration.test.ts`, `src/lib/api/claude-stream-loop.test.ts`, `deliver-ai-recipes.test.ts`, `src/app/api/format-recipe/route.test.ts`, `src/app/api/extract-recipes/route.test.ts`, `src/components/recipe/extracted-recipe-preview.test.tsx`, `e2e/ai-assistant.spec.ts`.
-- Changed: `src/app/api/format-recipe/route.ts`, `src/app/api/extract-recipes/route.ts`, `src/lib/utils/recipe-parser.ts` (`extractStepDuration` + one JSDoc line), `src/lib/utils/claude-blocks.ts` (+`isTruncated`), `src/lib/utils/claude-blocks.test.ts`, `src/app/(dashboard)/assistente-ai/page.tsx`, `src/components/recipe/extracted-recipe-preview.tsx`, `src/app/api/chat-recipe/route.ts` (comment 29-30 only), `scripts/collaudo-finestre.mjs` (option `prepareContext`, A14), `vercel.json` (`"fluid": true`), CLAUDE.md, AGENTS.md, README.md, `doc/guide/guided-testing.md`, `Draft Release Temp.md`.
+- Changed: `src/app/api/format-recipe/route.ts`, `src/app/api/extract-recipes/route.ts`, `src/lib/utils/recipe-parser.ts` (`extractStepDuration` + one JSDoc line), `src/lib/utils/claude-blocks.ts` (+`isTruncated`), `src/lib/utils/claude-blocks.test.ts`, `src/app/(dashboard)/assistente-ai/page.tsx`, `src/components/recipe/extracted-recipe-preview.tsx`, `src/app/api/chat-recipe/route.ts` (comment 29-30 only), `vercel.json` (`"fluid": true`), CLAUDE.md, AGENTS.md, README.md, `doc/guide/guided-testing.md`, `Draft Release Temp.md`.
 
 ---
 
 ## 12. Size and model
 
-**M · Opus 5.5 · medium.** One area (AI import path), 15 repo files created or changed besides
-the documents (6 new modules, 2 routes, page, preview, parser, claude-blocks, chat comment, tour
-script, `vercel.json`) and 11 test files, no migration; 2 real calls (D61). Opus because the spec creates contracts reused by specs 02 and 03 (schema,
+**M · Opus 5.5 · medium.** One area (AI import path), 14 repo files created or changed besides
+the documents (6 new modules, 2 routes, page, preview, parser, claude-blocks, chat comment,
+`vercel.json`) and 11 test files, no migration; 2 real calls (D61). Opus because the spec creates contracts reused by specs 02 and 03 (schema,
 adapter, stream loop, delivery helper, prompt rules). Medium suffices: the modules are written
 and run; nothing calls for high.
 
-## 13. Prompt
+## 13. How it is implemented
+
+`/implementa doc/evoluzioni/01-ai-recipe-schema-format-extract.md`
 
 Recommended: **Opus 5.5 · medium** · size **M**.
 
-```
-Ciao, in questa sessione vorrei implementare la spec doc/evoluzioni/01-ai-recipe-schema-format-extract.md
+Oltre ai passi del comando, questa spec chiede:
 
-Contesto, prima di toccare qualsiasi file (le regole del repo cambiano il modo di lavorare):
-- Leggi doc/evoluzioni/01-ai-recipe-schema-format-extract.md PER INTERO: è l'istruzione di sviluppo di questa sessione e ha già deciso
-  tutto. Se un nome, una firma o un file che la spec cita non esiste più così, fermati e dimmelo
-- Leggi doc/evoluzioni/00-INDICE.md (decisioni, contratti condivisi, regole della serie) e
-  controlla con un grep che i contratti che questa spec USA esistano con quella firma
-- Leggi WORKFLOW.md (regole di sessione e di collaudo; l'ultima sezione dice come si
-  applicano in questo repo)
-- Leggi AGENTS.md (pattern, convenzioni, gotcha)
-- CLAUDE.md (l'indice: che cos'è e dove sta ogni cosa, lo stato corrente) è già nel
-  contesto: usalo per trovare la guida giusta
 - Leggi doc/guide/guided-testing.md PRIMA di scrivere codice in quel dominio: questa spec lo tocca
-- Se il lavoro tocca un altro dominio che ha una guida in doc/guide/ (AGENTS.md le elenca e
-  ne tiene lo stub), leggi anche quella PRIMA di scrivere codice in quel dominio
-- Questa spec tocca la UI: leggi DESIGN.md e PRODUCT.md prima di disegnare
-- Leggi COMMENTS.md e DEVELOPMENT_GUIDELINES.md: il codice che scrivi li segue
-
-Prima di tutto: lancia `node ~/.claude/processi-collaudo.mjs` (conta gli script di collaudo e i servizi
-che questo repo usa — emulatori Firebase, server Next — ancora accesi; la seconda riga dell'output
-dice quali servizi ha cercato). Se trova qualcosa non è di
-questa sessione, che è appena iniziata: quelli «di un'altra sessione aperta» non si toccano; quelli
-«di nessuna sessione nota» me li nomini (cosa, da quanto) e li chiudi con `--chiudi --anche-ignote`
-solo dopo il mio sì. Dimmelo in una riga: «processi: nessuno» oppure l'elenco.
-
-Il repo ha un lockfile: lancia l'audit del gestore di pacchetti e confrontalo con
-doc/guide/dipendenze.md (regola 8 di WORKFLOW.md). Rispondimi in una riga: invariate dal
-<data>, oppure gli avvisi nuovi; quelli nuovi li registriamo nella guida con una decisione,
-non si aggiorna nulla in questa sessione.
-
-Prima della prima modifica: controlla il branch attivo (git branch --show-current) e crea
-il branch di sessione da lì. Mai modificare un file sul branch di integrazione.
-
-Crea SESSION_NOTES.md per tracciare il lavoro (non tracciato: a fine sessione si riversa
-nei documenti e si cancella).
-
-Ogni dubbio o scelta che spetta a me me la chiedi SUBITO con AskUserQuestion, una scelta
-per domanda, a gruppi di quattro: mai un «da decidere» lasciato nel codice, nei documenti o
-nel riassunto. Se serve un comando che solo io posso lanciare (produzione, un login
-interattivo), dammelo una riga alla volta con l'esito atteso.
-
-Per questa spec in particolare:
-- Le etichette della serie (numeri di spec, D e A, id dei difetti) restano nella spec e
-  nell'indice: mai nel codice, nei commenti, nei nomi dei test o nel messaggio di commit
 - Il collaudo prevede 2 chiamate vere ad Anthropic, già autorizzate (D61), con richieste
   inventate: annunciale prima di lanciarle; oltre quel numero serve un mio nuovo OK
-- A lavoro chiuso e collaudato, nella stessa sessione: la riga Status in testa alla spec e la
-  riga della spec 01 nella tabella dell'indice passano a «implemented <data>»
-```
